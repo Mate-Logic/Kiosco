@@ -91,3 +91,11 @@ Es de **uso obligatorio** contar con la skill oficial de GitHub CLI (`gh`) y seg
   - **Buscar código en otros repositorios:** búsquedas cross-repo con `gh search code` pasando cada calificador como token separado (`repo:`, `owner:`, etc.).
   - **Consultar información de GitHub Actions:** workflows, ejecuciones, logs y checks de PR (`gh run list/view`, `gh workflow list`, `gh pr checks`, `gh event listen`).
 - **Buenas prácticas de la skill:** Preferir salida estructurada (`--json` + `--jq`), respetar límites de paginación (`-L` / `--paginate`), apuntar explícitamente con `--repo OWNER/REPO` cuando corresponda y recurrir a `gh api` para campos no expuestos en los subcomandos tipados.
+
+## Diseño y UX (una sola pantalla, mínimo scroll)
+
+- **Pantallas sin scroll vertical innecesario:** Toda pantalla principal, formulario, onboarding, panel de control o flujo de cobro debe diseñarse para entrar en **una sola pantalla móvil** (un viewport) con el **menor movimiento de scroll vertical posible** (idealmente sin scroll en pantallas estándar).
+- **Dividir en pasos en lugar de apilar:** Cuando un flujo tenga varios bloques (por ejemplo, onboarding o carga guiada), dividirlo en **pasos cortos enfocados (wizard/stepper)** con acciones claras al pie en vez de crear formularios largos scrolleables.
+- **Información secundaria bajo demanda:** Mover textos extensos, ayudas detalladas, recordatorios largos o textos legales (como Términos y Condiciones o tablas de referencia) a **modales/sheets** accesibles con un toque, manteniendo la vista principal limpia y compacta.
+- **Cuándo sí se permite scroll:** Únicamente en listas dinámicas de longitud variable (ej. catálogo de productos, historial de ventas, listado de fiados) o lectura de documentos largos dentro de un modal, y como respaldo defensivo solo cuando el teclado virtual está abierto o en pantallas muy pequeñas.
+- **Estilos con Tailwind CSS (NativeWind v5):** Preferir siempre clases utilitarias de Tailwind CSS mediante `className` (incluyendo variantes `dark:` y estados `active:`) en lugar de escribir hojas `StyleSheet.create(...)` extensas o paletas duplicadas a mano. Reservar la prop `style` únicamente para valores dinámicos en tiempo de ejecución (animaciones con Reanimated, insets o cálculos dinámicos) o propiedades que NativeWind no cubra.

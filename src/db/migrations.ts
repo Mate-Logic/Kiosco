@@ -10,7 +10,34 @@ export interface DatabaseMigration {
  * Lista ordenada de migraciones de esquema.
  * Cada nueva migración debe incrementar `version` de forma estricta (1, 2, 3...).
  */
-export const MIGRATIONS: readonly DatabaseMigration[] = [];
+export const MIGRATIONS: readonly DatabaseMigration[] = [
+  {
+    version: 1,
+    name: '001_configuracion_kiosco',
+    up: async (db) => {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS kiosk_config (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          nombre_kiosco TEXT NOT NULL DEFAULT 'Mi Kiosco',
+          regimen_fiscal TEXT NOT NULL CHECK (regimen_fiscal IN ('monotributista', 'informal')),
+          monotributo_titular TEXT,
+          monotributo_categoria TEXT CHECK (
+            monotributo_categoria IS NULL
+            OR monotributo_categoria IN ('A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K')
+          ),
+          monotributo_cuit TEXT,
+          pin_hash TEXT NOT NULL,
+          pin_salt TEXT NOT NULL,
+          acepto_terminos INTEGER NOT NULL CHECK (acepto_terminos = 1),
+          leyo_aviso_regimen INTEGER NOT NULL CHECK (leyo_aviso_regimen = 1),
+          terminos_version TEXT NOT NULL,
+          acepto_en TEXT NOT NULL,
+          actualizado_en TEXT NOT NULL
+        );
+      `);
+    },
+  },
+];
 
 export const LATEST_SCHEMA_VERSION =
   MIGRATIONS.length > 0 ? MIGRATIONS[MIGRATIONS.length - 1].version : 0;
