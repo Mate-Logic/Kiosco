@@ -53,3 +53,15 @@ Todos los commits deben seguir estrictamente la especificación **Conventional C
   - `fix(ventas): corregir cálculo del vuelto en pagos en efectivo`
   - `refactor(navegacion): simplificar layout de pestañas principales`
   - `chore: actualizar dependencias de Expo`
+
+## Flujo de trabajo con Worktrees y Pull Requests
+
+- **Rama `main` protegida:** Nunca realizar commits ni `git push` directo sobre `main`. Todo cambio debe integrarse exclusivamente mediante un **Pull Request** dirigido a `main` con las validaciones de CI aprobadas.
+- **Trabajo aislado con `git worktree`:** Para cada tarea, funcionalidad o corrección, crear una rama nueva en un worktree separado partiendo de `origin/main` actualizado:
+  ```bash
+  git fetch origin
+  git worktree add ../Kiosco-<nombre> -b <tipo>/<descripcion-corta> origin/main
+  ```
+- **Convención de ramas:** Usar prefijos descriptivos alineados al tipo de cambio (por ejemplo: `feat/<tema>`, `fix/<tema>`, `refactor/<tema>`, `docs/<tema>`, `chore/<tema>`, `ci/<tema>`).
+- **Integración:** Desarrollar y probar en el worktree (`bunx tsc --noEmit` y `bunx expo lint`), commitear siguiendo Conventional Commits en español, subir la rama (`git push -u origin <rama>`) y abrir el Pull Request contra `main` (`gh pr create --base main`).
+- **Limpieza:** Una vez mergeado el PR, actualizar `main` y limpiar el worktree y la rama local (`git worktree remove ../Kiosco-<nombre>` y `git branch -d <rama>`).
