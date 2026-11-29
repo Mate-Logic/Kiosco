@@ -39,3 +39,17 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Git y Commits
+
+Todos los commits deben seguir estrictamente la especificación **Conventional Commits** y redactarse **completamente en español**:
+
+- **Formato:** `<tipo>(<alcance opcional>): <descripción>` (usa `!` antes de `:` para cambios incompatibles / breaking changes).
+- **Tipos permitidos:** `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
+- **Idioma:** El alcance (si aplica), la descripción, el cuerpo y los pies de commit deben estar siempre en **español**.
+- **Estilo:** Redactar la descripción en imperativo/infinitivo conciso, en minúsculas y sin punto final.
+- **Ejemplos:**
+  - `feat(productos): agregar búsqueda por código de barras`
+  - `fix(ventas): corregir cálculo del vuelto en pagos en efectivo`
+  - `refactor(navegacion): simplificar layout de pestañas principales`
+  - `chore: actualizar dependencias de Expo`
