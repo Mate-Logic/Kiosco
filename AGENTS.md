@@ -13,12 +13,15 @@ Expo ships breaking changes every SDK release. APIs you remember are likely rena
 Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
 
 ```bash
-npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
-npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
-npx expo-doctor             # diagnose dependency and config issues
-npx expo install --fix      # fix incompatible package versions
+bunx @expo/agent-cli@latest install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions AND links package agent skills
+bunx @expo/agent-cli@latest install            # install lockfile dependencies and link agent skills in a fresh clone or worktree
+bunx @expo/agent-cli@latest skills:list        # list linked Expo package skills
+bunx @expo/agent-cli@latest skills:show <name> # read a linked Expo package skill before writing code
+bunx expo start                                # start the dev server
+bunx expo lint                                 # lint
+bunx tsc --noEmit                              # typecheck
+bunx expo-doctor                               # diagnose dependency and config issues
+bunx expo install --fix                        # fix incompatible package versions
 ```
 
 Run lint and typecheck before declaring any task done.
@@ -63,5 +66,12 @@ Todos los commits deben seguir estrictamente la especificación **Conventional C
   git worktree add ../Kiosco-<nombre> -b <tipo>/<descripcion-corta> origin/main
   ```
 - **Convención de ramas:** Usar prefijos descriptivos alineados al tipo de cambio (por ejemplo: `feat/<tema>`, `fix/<tema>`, `refactor/<tema>`, `docs/<tema>`, `chore/<tema>`, `ci/<tema>`).
-- **Integración:** Desarrollar y probar en el worktree (`bunx tsc --noEmit` y `bunx expo lint`), commitear siguiendo Conventional Commits en español, subir la rama (`git push -u origin <rama>`) y abrir el Pull Request contra `main` (`gh pr create --base main`).
+- **Integración:** Desarrollar y probar en el worktree (`bunx @expo/agent-cli@latest install` al crearlo para sincronizar dependencias y skills, luego `bunx tsc --noEmit` y `bunx expo lint`), commitear siguiendo Conventional Commits en español, subir la rama (`git push -u origin <rama>`) y abrir el Pull Request contra `main` (`gh pr create --base main`).
 - **Limpieza:** Una vez mergeado el PR, actualizar `main` y limpiar el worktree y la rama local (`git worktree remove ../Kiosco-<nombre>` y `git branch -d <rama>`).
+
+## Skills de paquetes Expo (`@expo/agent-cli`)
+
+- **Instalación obligatoria con skills:** Siempre instalar dependencias de Expo usando `bunx @expo/agent-cli@latest install <paquete>` (por ejemplo, `bunx @expo/agent-cli@latest install expo-sqlite`) en lugar de `bun add` o `expo install` directo, para instalar la versión compatible con el SDK y vincular automáticamente las skills oficiales del paquete en `.agents/skills/` y `.claude/skills/`.
+- **Sincronización en clones o worktrees nuevos:** Al preparar un worktree o clon nuevo, ejecutar `bunx @expo/agent-cli@latest install` para instalar dependencias del lockfile y regenerar los enlaces de skills.
+- **Lectura previa obligatoria:** Antes de escribir código que use un paquete de Expo con skill vinculada (como `expo-sqlite`), listar y leer su skill mediante `bunx @expo/agent-cli@latest skills:list` / `bunx @expo/agent-cli@latest skills:show <nombre>` (o leyendo `.agents/skills/<nombre>/SKILL.md` y sus `references/`).
+- **No commitear symlinks generados:** Respetar el bloque `# @generated expo skills start ... end` administrado automáticamente en `.gitignore`.
