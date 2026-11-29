@@ -1,9 +1,8 @@
 import { SymbolView } from 'expo-symbols';
-import { useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Spacing } from '@/constants/theme';
 import { PIN_LENGTH, useKioskConfig } from '@/db';
 
 import { PinPad } from './pin-pad';
@@ -16,29 +15,7 @@ export function PinLockScreen() {
   const [verificando, setVerificando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const palette = useMemo(
-    () =>
-      isDark
-        ? {
-            bg: '#0C0F12',
-            iconBg: '#102A1D',
-            iconBorder: '#236B42',
-            accent: '#2ECC71',
-            text: '#F3F6F8',
-            textMuted: '#A4B0BC',
-            danger: '#FCA5A5',
-          }
-        : {
-            bg: '#F6F7F9',
-            iconBg: '#EBF7F0',
-            iconBorder: '#84C9A2',
-            accent: '#146C43',
-            text: '#11161A',
-            textMuted: '#4C5661',
-            danger: '#B42318',
-          },
-    [isDark]
-  );
+  const accentColor = isDark ? '#34D399' : '#047857';
 
   const handleChangePin = async (nextPin: string) => {
     setError(null);
@@ -64,99 +41,49 @@ export function PinLockScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.bg }]}>
-      <View style={styles.container}>
-        <View style={styles.header}>
-          <View
-            style={[
-              styles.iconBadge,
-              { backgroundColor: palette.iconBg, borderColor: palette.iconBorder },
-            ]}>
-            <SymbolView
-              name={{ ios: 'lock.fill', android: 'lock', web: 'lock' }}
-              tintColor={palette.accent}
-              size={24}
-            />
+    <View className="flex-1 bg-slate-50 dark:bg-zinc-950">
+      <SafeAreaView style={{ flex: 1 }}>
+        <View className="flex-1 items-center justify-center px-6 py-6">
+          <View className="mb-4 items-center gap-2">
+            <View className="mb-1 h-14 w-14 items-center justify-center rounded-2xl border border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950">
+              <SymbolView
+                name={{ ios: 'lock.fill', android: 'lock', web: 'lock' }}
+                tintColor={accentColor}
+                size={24}
+              />
+            </View>
+
+            <Text className="text-sm font-semibold text-slate-500 dark:text-zinc-400">
+              {config?.nombreKiosco ?? 'Kiosco'}
+            </Text>
+            <Text className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-zinc-50">
+              Ingresá tu PIN
+            </Text>
+            <Text className="text-center text-sm text-slate-600 dark:text-zinc-400">
+              Escribí tu clave de 4 dígitos para entrar a la app.
+            </Text>
           </View>
 
-          <Text style={[styles.kioskName, { color: palette.textMuted }]}>
-            {config?.nombreKiosco ?? 'Kiosco'}
-          </Text>
-          <Text style={[styles.heading, { color: palette.text }]}>Ingresá tu PIN</Text>
-          <Text style={[styles.subtitle, { color: palette.textMuted }]}>
-            Escribí tu clave de 4 dígitos para entrar a la app.
-          </Text>
-        </View>
+          <View className="mb-4 min-h-[26px] items-center justify-center">
+            {verificando ? (
+              <ActivityIndicator color={accentColor} />
+            ) : error ? (
+              <Text className="text-center text-sm font-semibold text-red-700 dark:text-red-400">
+                {error}
+              </Text>
+            ) : null}
+          </View>
 
-        <View style={styles.feedbackSlot}>
-          {verificando ? (
-            <ActivityIndicator color={palette.accent} />
-          ) : error ? (
-            <Text style={[styles.errorText, { color: palette.danger }]}>{error}</Text>
-          ) : null}
+          <PinPad
+            value={pin}
+            onChange={(next) => {
+              void handleChangePin(next);
+            }}
+            disabled={verificando}
+            hasError={Boolean(error)}
+          />
         </View>
-
-        <PinPad
-          value={pin}
-          onChange={(next) => {
-            void handleChangePin(next);
-          }}
-          disabled={verificando}
-          hasError={Boolean(error)}
-        />
-      </View>
-    </SafeAreaView>
+      </SafeAreaView>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-  },
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.four,
-  },
-  header: {
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 18,
-  },
-  iconBadge: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 6,
-  },
-  kioskName: {
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  heading: {
-    fontSize: 26,
-    fontWeight: '800',
-    letterSpacing: -0.5,
-  },
-  subtitle: {
-    fontSize: 14,
-    textAlign: 'center',
-    lineHeight: 20,
-  },
-  feedbackSlot: {
-    minHeight: 26,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 14,
-  },
-  errorText: {
-    fontSize: 14,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-});

@@ -1,13 +1,11 @@
 import { SymbolView } from 'expo-symbols';
-import * as WebBrowser from 'expo-web-browser';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   useColorScheme,
@@ -15,7 +13,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { MaxContentWidth, Spacing } from '@/constants/theme';
 import {
   CATEGORIAS_MONOTRIBUTO,
   esCuitValido,
@@ -30,14 +27,12 @@ import {
   type RegimenFiscalSoportado,
 } from '@/db';
 
+import { MonotributoCareModal } from './monotributo-care-modal';
 import { PinPad } from './pin-pad';
 import {
-  CUIDADOS_MONOTRIBUTO,
   formatearPesosARS,
-  PRECIO_UNITARIO_MAXIMO_ORIENTATIVO_ARS,
   REFERENCIA_CATEGORIAS_MONOTRIBUTO,
   REGIMENES_FISCALES_ARGENTINA,
-  URL_TABLA_ARCA_MONOTRIBUTO,
 } from './regimenes';
 import { TermsModal } from './terms-modal';
 
@@ -47,7 +42,7 @@ interface OnboardingScreenProps {
   onCancel?: () => void;
 }
 
-type PasoOnboarding = 'datos' | 'pin_crear' | 'pin_confirmar';
+type PasoOnboarding = 'regimen' | 'datos' | 'legal' | 'pin_crear' | 'pin_confirmar';
 
 function esRegimenSoportado(
   regimen: RegimenFiscalArgentina | null
@@ -65,7 +60,7 @@ export function OnboardingScreen({
 
   const esEdicion = initialConfig !== null;
 
-  const [paso, setPaso] = useState<PasoOnboarding>('datos');
+  const [paso, setPaso] = useState<PasoOnboarding>('regimen');
   const [regimenSeleccionado, setRegimenSeleccionado] = useState<RegimenFiscalArgentina | null>(
     initialConfig?.regimenFiscal ?? null
   );
@@ -83,6 +78,7 @@ export function OnboardingScreen({
   );
   const [aceptoTerminos, setAceptoTerminos] = useState(initialConfig?.aceptoTerminos ?? false);
   const [mostrarTerminos, setMostrarTerminos] = useState(false);
+  const [mostrarCuidados, setMostrarCuidados] = useState(false);
 
   const [pinNuevo, setPinNuevo] = useState('');
   const [pinConfirmacion, setPinConfirmacion] = useState('');
@@ -91,59 +87,12 @@ export function OnboardingScreen({
   const [guardando, setGuardando] = useState(false);
   const [errorGuardado, setErrorGuardado] = useState<string | null>(null);
 
-  const palette = useMemo(
-    () =>
-      isDark
-        ? {
-            bg: '#0C0F12',
-            surface: '#151A1F',
-            surfaceAlt: '#1C2229',
-            border: '#2B333D',
-            text: '#F3F6F8',
-            textMuted: '#A4B0BC',
-            placeholder: '#768390',
-            accent: '#2ECC71',
-            accentBg: '#102A1D',
-            accentBorder: '#236B42',
-            accentText: '#7FE6A8',
-            buttonText: '#07190F',
-            warnBg: '#2A1F0B',
-            warnBorder: '#6B4C12',
-            warnTitle: '#F7C86A',
-            warnText: '#E8D5A8',
-            dangerBg: '#2C1215',
-            dangerBorder: '#7D252C',
-            dangerTitle: '#FCA5A5',
-            dangerText: '#F5C2C7',
-            disabledBg: '#232A32',
-            disabledText: '#6F7B88',
-          }
-        : {
-            bg: '#F6F7F9',
-            surface: '#FFFFFF',
-            surfaceAlt: '#EEF1F4',
-            border: '#D5DCE2',
-            text: '#11161A',
-            textMuted: '#4C5661',
-            placeholder: '#6C7784',
-            accent: '#146C43',
-            accentBg: '#EBF7F0',
-            accentBorder: '#84C9A2',
-            accentText: '#0E5232',
-            buttonText: '#FFFFFF',
-            warnBg: '#FEF7E6',
-            warnBorder: '#E7C16B',
-            warnTitle: '#7A4900',
-            warnText: '#5C3B08',
-            dangerBg: '#FDF0F1',
-            dangerBorder: '#E59CA1',
-            dangerTitle: '#9B1C22',
-            dangerText: '#6F1A1F',
-            disabledBg: '#D8DFE6',
-            disabledText: '#66717D',
-          },
-    [isDark]
-  );
+  const mutedIcon = isDark ? '#A1A1AA' : '#64748B';
+  const accentColor = isDark ? '#34D399' : '#047857';
+  const warnColor = isDark ? '#FBBF24' : '#B45309';
+  const dangerColor = isDark ? '#F87171' : '#B91C1C';
+  const checkColor = isDark ? '#052E16' : '#FFFFFF';
+  const placeholderColor = isDark ? '#71717A' : '#94A3B8';
 
   const regimenEsNoSoportado =
     regimenSeleccionado === 'responsable_inscripto' || regimenSeleccionado === 'sociedad';
@@ -153,29 +102,14 @@ export function OnboardingScreen({
   const cuitDigitos = normalizarCuit(cuitInput);
   const errorCuit =
     esMonotributista && cuitDigitos.length > 0 && !esCuitValido(cuitDigitos)
-      ? 'El CUIT/CUIL debe tener 11 dígitos válidos (formato XX-XXXXXXXX-X).'
+      ? 'CUIT/CUIL inválido: debe tener 11 dígitos válidos.'
       : null;
 
   const referenciaCategoria = categoria ? REFERENCIA_CATEGORIAS_MONOTRIBUTO[categoria] : null;
 
-  const puedeAvanzarDatos =
-    regimenEsSoportado && leyoAvisoRegimen && aceptoTerminos && !errorCuit && !guardando;
-
-  const motivoBloqueo = useMemo(() => {
-    if (!regimenSeleccionado) {
-      return 'Elegí cuál es la situación de tu kiosco para continuar.';
-    }
-    if (regimenEsNoSoportado) {
-      return 'No es posible continuar con Responsable Inscripto ni Sociedades.';
-    }
-    if (errorCuit) {
-      return 'Corregí el CUIT/CUIL o dejalo vacío para continuar.';
-    }
-    if (!leyoAvisoRegimen || !aceptoTerminos) {
-      return 'Marcá ambas confirmaciones obligatorias para continuar.';
-    }
-    return null;
-  }, [regimenSeleccionado, regimenEsNoSoportado, errorCuit, leyoAvisoRegimen, aceptoTerminos]);
+  const totalPasos = esEdicion ? 3 : 4;
+  const indicePasoActual =
+    paso === 'regimen' ? 1 : paso === 'datos' ? 2 : paso === 'legal' ? 3 : 4;
 
   const persistirConfiguracion = async (pinElegido?: string) => {
     if (!esRegimenSoportado(regimenSeleccionado)) {
@@ -201,29 +135,42 @@ export function OnboardingScreen({
     } catch (err) {
       const mensaje =
         err instanceof Error ? err.message : 'No se pudo guardar la configuración inicial.';
-      if (paso === 'datos') {
-        setErrorGuardado(mensaje);
-      } else {
+      if (paso === 'pin_crear' || paso === 'pin_confirmar') {
         setErrorPin(mensaje);
         setPinConfirmacion('');
+      } else {
+        setErrorGuardado(mensaje);
       }
     } finally {
       setGuardando(false);
     }
   };
 
-  const handleContinuarDesdeDatos = () => {
-    if (!puedeAvanzarDatos) {
-      return;
-    }
-    if (esEdicion) {
-      void persistirConfiguracion();
-      return;
-    }
-    setPinNuevo('');
-    setPinConfirmacion('');
+  const handleVolver = () => {
+    setErrorGuardado(null);
     setErrorPin(null);
-    setPaso('pin_crear');
+
+    if (paso === 'regimen') {
+      onCancel?.();
+      return;
+    }
+    if (paso === 'datos') {
+      setPaso('regimen');
+      return;
+    }
+    if (paso === 'legal') {
+      setPaso('datos');
+      return;
+    }
+    if (paso === 'pin_crear') {
+      setPaso('legal');
+      return;
+    }
+    if (paso === 'pin_confirmar') {
+      setPinNuevo('');
+      setPinConfirmacion('');
+      setPaso('pin_crear');
+    }
   };
 
   const handleCambioPinCrear = (valor: string) => {
@@ -244,7 +191,7 @@ export function OnboardingScreen({
     }
 
     if (valor !== pinNuevo) {
-      setErrorPin('Los PIN no coinciden. Volvé a ingresar los 4 dígitos.');
+      setErrorPin('Los PIN no coinciden. Probá nuevamente.');
       setPinConfirmacion('');
       return;
     }
@@ -252,957 +199,538 @@ export function OnboardingScreen({
     void persistirConfiguracion(valor);
   };
 
-  const handleChangeCuit = (valor: string) => {
-    setCuitInput(formatearCuit(valor));
+  const mostrarBotonVolver = paso !== 'regimen' || Boolean(onCancel);
+  const textoVolver =
+    paso === 'regimen' ? 'Cerrar' : paso === 'pin_confirmar' ? 'Cambiar PIN' : 'Atrás';
+
+  const puedeContinuarPasoActual =
+    paso === 'regimen'
+      ? regimenEsSoportado
+      : paso === 'datos'
+        ? !errorCuit
+        : paso === 'legal'
+          ? leyoAvisoRegimen && aceptoTerminos && !guardando
+          : false;
+
+  const textoBotonPrincipal =
+    paso === 'regimen' || paso === 'datos'
+      ? 'Siguiente'
+      : esEdicion
+        ? 'Guardar cambios'
+        : 'Continuar y crear PIN';
+
+  const handleAccionPrincipal = () => {
+    if (!puedeContinuarPasoActual) {
+      return;
+    }
+    if (paso === 'regimen') {
+      setPaso('datos');
+      return;
+    }
+    if (paso === 'datos') {
+      setPaso('legal');
+      return;
+    }
+    if (paso === 'legal') {
+      if (esEdicion) {
+        void persistirConfiguracion();
+      } else {
+        setPinNuevo('');
+        setPinConfirmacion('');
+        setErrorPin(null);
+        setPaso('pin_crear');
+      }
+    }
   };
-
-  const handleOpenArca = () => {
-    void WebBrowser.openBrowserAsync(URL_TABLA_ARCA_MONOTRIBUTO);
-  };
-
-  if (paso === 'pin_crear' || paso === 'pin_confirmar') {
-    const confirmando = paso === 'pin_confirmar';
-
-    return (
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.bg }]}>
-        <View style={styles.pinContainer}>
-          <View style={styles.pinTopBar}>
-            <Pressable
-              onPress={() => {
-                if (confirmando) {
-                  setPinNuevo('');
-                  setPinConfirmacion('');
-                  setErrorPin(null);
-                  setPaso('pin_crear');
-                } else {
-                  setPaso('datos');
-                }
-              }}
-              disabled={guardando}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
-              <SymbolView
-                name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }}
-                tintColor={palette.textMuted}
-                size={18}
-              />
-              <Text style={[styles.backButtonText, { color: palette.textMuted }]}>
-                {confirmando ? 'Cambiar PIN' : 'Volver a mis datos'}
-              </Text>
-            </Pressable>
-          </View>
-
-          <View style={styles.pinBody}>
-            <View
-              style={[
-                styles.pinIconBadge,
-                { backgroundColor: palette.accentBg, borderColor: palette.accentBorder },
-              ]}>
-              <SymbolView
-                name={{ ios: 'lock.fill', android: 'lock', web: 'lock' }}
-                tintColor={palette.accent}
-                size={24}
-              />
-            </View>
-
-            <Text style={[styles.pinHeading, { color: palette.text }]}>
-              {confirmando ? 'Confirmá tu PIN' : 'Creá un PIN de 4 dígitos'}
-            </Text>
-            <Text style={[styles.pinSubtitle, { color: palette.textMuted }]}>
-              {confirmando
-                ? 'Volvé a escribir los 4 dígitos para confirmar tu clave de acceso.'
-                : 'Este PIN se va a pedir cada vez que abras la app en este dispositivo.'}
-            </Text>
-
-            <View style={styles.pinFeedbackSlot}>
-              {guardando ? (
-                <ActivityIndicator color={palette.accent} />
-              ) : errorPin ? (
-                <Text style={[styles.pinErrorText, { color: palette.dangerTitle }]}>
-                  {errorPin}
-                </Text>
-              ) : null}
-            </View>
-
-            <PinPad
-              value={confirmando ? pinConfirmacion : pinNuevo}
-              onChange={confirmando ? handleCambioPinConfirmar : handleCambioPinCrear}
-              disabled={guardando}
-              hasError={Boolean(errorPin)}
-            />
-          </View>
-        </View>
-      </SafeAreaView>
-    );
-  }
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.bg }]}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
-          style={styles.flex}
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}>
-          <View style={styles.inner}>
-            <View style={styles.headerBlock}>
-              {onCancel ? (
-                <Pressable
-                  onPress={onCancel}
-                  accessibilityRole="button"
-                  style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
-                  <SymbolView
-                    name={{ ios: 'chevron.left', android: 'close', web: 'close' }}
-                    tintColor={palette.textMuted}
-                    size={18}
-                  />
-                  <Text style={[styles.backButtonText, { color: palette.textMuted }]}>Volver</Text>
-                </Pressable>
-              ) : null}
-
-              <Text style={[styles.heading, { color: palette.text }]}>
-                {esEdicion ? 'Configuración del kiosco' : '¿Cuál es tu caso?'}
-              </Text>
-              <Text style={[styles.lead, { color: palette.textMuted }]}>
-                Esta app es gratuita y está pensada únicamente para kioscos monotributistas y casos
-                informales en Argentina. Elegí tu situación para continuar.
-              </Text>
-            </View>
-
-            <View style={styles.sectionGroup} accessibilityRole="radiogroup">
-              <Text style={[styles.sectionTitle, { color: palette.text }]}>
-                Régimen impositivo del kiosco
-              </Text>
-
-              <View style={styles.optionsList}>
-                {REGIMENES_FISCALES_ARGENTINA.map((item) => {
-                  const seleccionado = regimenSeleccionado === item.id;
-                  const borde = seleccionado
-                    ? item.soportado
-                      ? palette.accent
-                      : palette.dangerBorder
-                    : palette.border;
-                  const fondo = seleccionado
-                    ? item.soportado
-                      ? palette.accentBg
-                      : palette.dangerBg
-                    : palette.surface;
-
-                  return (
-                    <Pressable
-                      key={item.id}
-                      onPress={() => {
-                        setRegimenSeleccionado(item.id);
-                        setErrorGuardado(null);
+    <View className="flex-1 bg-slate-50 dark:bg-zinc-950">
+      <SafeAreaView style={{ flex: 1 }}>
+        <KeyboardAvoidingView
+          className="flex-1"
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <View className="w-full max-w-[800px] flex-1 self-center">
+            <View className="flex-row items-center justify-between gap-4 px-4 py-2">
+              <View className="min-w-[88px]">
+                {mostrarBotonVolver ? (
+                  <Pressable
+                    onPress={handleVolver}
+                    disabled={guardando}
+                    accessibilityRole="button"
+                    hitSlop={8}
+                    className="flex-row items-center gap-1 py-1 active:opacity-70">
+                    <SymbolView
+                      name={{
+                        ios: paso === 'regimen' ? 'xmark' : 'chevron.left',
+                        android: paso === 'regimen' ? 'close' : 'arrow_back',
+                        web: paso === 'regimen' ? 'close' : 'arrow_back',
                       }}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected: seleccionado }}
-                      style={({ pressed }) => [
-                        styles.regimeRow,
-                        {
-                          backgroundColor: fondo,
-                          borderColor: borde,
-                          borderWidth: seleccionado ? 1.5 : 1,
-                        },
-                        pressed && styles.pressed,
-                      ]}>
-                      <View
-                        style={[
-                          styles.radioOuter,
-                          {
-                            borderColor: seleccionado
-                              ? item.soportado
-                                ? palette.accent
-                                : palette.dangerTitle
-                              : palette.border,
-                          },
-                        ]}>
-                        {seleccionado ? (
-                          <View
-                            style={[
-                              styles.radioInner,
-                              {
-                                backgroundColor: item.soportado
-                                  ? palette.accent
-                                  : palette.dangerTitle,
-                              },
-                            ]}
-                          />
-                        ) : null}
-                      </View>
+                      tintColor={mutedIcon}
+                      size={18}
+                    />
+                    <Text className="text-sm font-semibold text-slate-600 dark:text-zinc-400">
+                      {textoVolver}
+                    </Text>
+                  </Pressable>
+                ) : (
+                  <View className="h-7" />
+                )}
+              </View>
 
-                      <View style={styles.regimeContent}>
-                        <View style={styles.regimeTitleRow}>
-                          <Text style={[styles.regimeTitle, { color: palette.text }]}>
-                            {item.titulo}
-                          </Text>
-                          <View
-                            style={[
-                              styles.badge,
-                              {
-                                backgroundColor: item.soportado
-                                  ? palette.accentBg
-                                  : palette.dangerBg,
-                                borderColor: item.soportado
-                                  ? palette.accentBorder
-                                  : palette.dangerBorder,
-                              },
-                            ]}>
-                            <Text
-                              style={[
-                                styles.badgeText,
-                                {
-                                  color: item.soportado
-                                    ? palette.accentText
-                                    : palette.dangerTitle,
-                                },
-                              ]}>
-                              {item.soportado ? 'Compatible' : 'No contemplado'}
-                            </Text>
-                          </View>
-                        </View>
-
-                        <Text style={[styles.regimeDescription, { color: palette.textMuted }]}>
-                          {item.comoFunciona} {item.paraQuien}
-                        </Text>
-                      </View>
-                    </Pressable>
+              <View className="max-w-[180px] flex-1 flex-row gap-1.5">
+                {Array.from({ length: totalPasos }, (_, idx) => {
+                  const pasoNum = idx + 1;
+                  const activo = pasoNum <= indicePasoActual;
+                  return (
+                    <View
+                      key={pasoNum}
+                      className={`h-1 flex-1 rounded-full ${
+                        activo
+                          ? 'bg-emerald-700 dark:bg-emerald-400'
+                          : 'bg-slate-200 dark:bg-zinc-800'
+                      }`}
+                    />
                   );
                 })}
               </View>
             </View>
 
-            {regimenEsNoSoportado ? (
-              <View
-                style={[
-                  styles.alertBox,
-                  {
-                    backgroundColor: palette.dangerBg,
-                    borderColor: palette.dangerBorder,
-                  },
-                ]}>
-                <View style={styles.alertHeader}>
+            {paso === 'pin_crear' || paso === 'pin_confirmar' ? (
+              <View className="flex-1 items-center justify-center px-6 pb-6">
+                <View className="mb-3 h-13 w-13 items-center justify-center rounded-2xl border border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950">
                   <SymbolView
-                    name={{
-                      ios: 'exclamationmark.octagon.fill',
-                      android: 'block',
-                      web: 'block',
-                    }}
-                    tintColor={palette.dangerTitle}
-                    size={20}
+                    name={{ ios: 'lock.fill', android: 'lock', web: 'lock' }}
+                    tintColor={accentColor}
+                    size={22}
                   />
-                  <Text style={[styles.alertTitle, { color: palette.dangerTitle }]}>
-                    Esta app no es para Responsables Inscriptos ni Sociedades
-                  </Text>
                 </View>
-                <Text style={[styles.alertBody, { color: palette.dangerText }]}>
-                  Kiosco está pensada exclusivamente para kioscos monotributistas y casos
-                  informales. No liquida IVA, Ganancias ni obligaciones de sociedades (SRL, SAS,
-                  SA), ni está conectada con ARCA. No nos hacemos responsables por su uso fuera de
-                  ese alcance; para tu régimen te recomendamos utilizar un sistema contable acorde y
-                  consultar con un contador.
+
+                <Text className="mb-1.5 text-center text-2xl font-extrabold tracking-tight text-slate-900 dark:text-zinc-50">
+                  {paso === 'pin_confirmar' ? 'Confirmá tu PIN' : 'Creá tu PIN de 4 dígitos'}
                 </Text>
+                <Text className="max-w-[300px] text-center text-sm leading-5 text-slate-600 dark:text-zinc-400">
+                  {paso === 'pin_confirmar'
+                    ? 'Ingresá nuevamente los 4 dígitos para confirmar.'
+                    : 'Lo vas a usar cada vez que abras la app.'}
+                </Text>
+
+                <View className="my-3 min-h-[24px] items-center justify-center">
+                  {guardando ? (
+                    <ActivityIndicator color={accentColor} />
+                  ) : errorPin ? (
+                    <Text className="text-center text-xs font-semibold text-red-700 dark:text-red-400">
+                      {errorPin}
+                    </Text>
+                  ) : null}
+                </View>
+
+                <PinPad
+                  value={paso === 'pin_confirmar' ? pinConfirmacion : pinNuevo}
+                  onChange={
+                    paso === 'pin_confirmar' ? handleCambioPinConfirmar : handleCambioPinCrear
+                  }
+                  disabled={guardando}
+                  hasError={Boolean(errorPin)}
+                />
               </View>
-            ) : null}
-
-            {regimenEsSoportado ? (
+            ) : (
               <>
-                <View style={styles.sectionGroup}>
-                  <Text style={[styles.sectionTitle, { color: palette.text }]}>
-                    Datos del kiosco
-                  </Text>
+                <ScrollView
+                  className="flex-1"
+                  contentContainerClassName="flex-grow px-4 pt-2 pb-3"
+                  keyboardShouldPersistTaps="handled"
+                  showsVerticalScrollIndicator={false}
+                  bounces={false}>
+                  {paso === 'regimen' ? (
+                    <View className="flex-1 gap-3.5">
+                      <View className="gap-1">
+                        <Text className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-zinc-50">
+                          ¿Cuál es tu caso?
+                        </Text>
+                        <Text className="text-sm leading-5 text-slate-600 dark:text-zinc-400">
+                          Pensada solo para kioscos monotributistas e informales en Argentina.
+                        </Text>
+                      </View>
 
-                  <View
-                    style={[
-                      styles.formPanel,
-                      { backgroundColor: palette.surface, borderColor: palette.border },
-                    ]}>
-                    <View style={styles.fieldGroup}>
-                      <Text style={[styles.label, { color: palette.text }]}>
-                        Nombre del kiosco
-                      </Text>
-                      <TextInput
-                        value={nombreKiosco}
-                        onChangeText={setNombreKiosco}
-                        placeholder="Ej. Kiosco El Mate"
-                        placeholderTextColor={palette.placeholder}
-                        autoCapitalize="words"
-                        returnKeyType="done"
-                        style={[
-                          styles.input,
-                          {
-                            backgroundColor: palette.bg,
-                            borderColor: palette.border,
-                            color: palette.text,
-                          },
-                        ]}
-                      />
+                      <View className="gap-2" accessibilityRole="radiogroup">
+                        {REGIMENES_FISCALES_ARGENTINA.map((item) => {
+                          const seleccionado = regimenSeleccionado === item.id;
+                          const rowStyle = seleccionado
+                            ? item.soportado
+                              ? 'border-[1.5px] border-emerald-700 bg-emerald-50 dark:border-emerald-400 dark:bg-emerald-950/50'
+                              : 'border-[1.5px] border-red-400 bg-red-50 dark:border-red-700 dark:bg-red-950/50'
+                            : 'border border-slate-200 bg-white dark:border-zinc-800 dark:bg-zinc-900';
+
+                          const radioBorder = seleccionado
+                            ? item.soportado
+                              ? 'border-emerald-700 dark:border-emerald-400'
+                              : 'border-red-700 dark:border-red-400'
+                            : 'border-slate-300 dark:border-zinc-700';
+
+                          return (
+                            <Pressable
+                              key={item.id}
+                              onPress={() => {
+                                setRegimenSeleccionado(item.id);
+                                setErrorGuardado(null);
+                              }}
+                              accessibilityRole="radio"
+                              accessibilityState={{ selected: seleccionado }}
+                              className={`flex-row items-start gap-2.5 rounded-xl px-3 py-2.5 active:opacity-80 ${rowStyle}`}>
+                              <View
+                                className={`mt-0.5 h-5 w-5 items-center justify-center rounded-full border-2 ${radioBorder}`}>
+                                {seleccionado ? (
+                                  <View
+                                    className={`h-2.5 w-2.5 rounded-full ${
+                                      item.soportado
+                                        ? 'bg-emerald-700 dark:bg-emerald-400'
+                                        : 'bg-red-700 dark:bg-red-400'
+                                    }`}
+                                  />
+                                ) : null}
+                              </View>
+
+                              <View className="flex-1 gap-0.5">
+                                <View className="flex-row items-center justify-between gap-2">
+                                  <Text className="shrink text-[15px] font-bold text-slate-900 dark:text-zinc-100">
+                                    {item.titulo}
+                                  </Text>
+                                  <View
+                                    className={`rounded-full border px-2 py-0.5 ${
+                                      item.soportado
+                                        ? 'border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950'
+                                        : 'border-red-300 bg-red-50 dark:border-red-800 dark:bg-red-950'
+                                    }`}>
+                                    <Text
+                                      className={`text-[11px] font-semibold ${
+                                        item.soportado
+                                          ? 'text-emerald-800 dark:text-emerald-300'
+                                          : 'text-red-700 dark:text-red-300'
+                                      }`}>
+                                      {item.soportado ? 'Compatible' : 'No soportado'}
+                                    </Text>
+                                  </View>
+                                </View>
+                                <Text
+                                  numberOfLines={2}
+                                  className="text-xs leading-[17px] text-slate-600 dark:text-zinc-400">
+                                  {item.comoFunciona} {item.paraQuien}
+                                </Text>
+                              </View>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+
+                      {regimenEsNoSoportado ? (
+                        <View className="flex-row items-start gap-2.5 rounded-xl border border-red-300 bg-red-50 p-3 dark:border-red-800 dark:bg-red-950/60">
+                          <SymbolView
+                            name={{
+                              ios: 'exclamationmark.octagon.fill',
+                              android: 'block',
+                              web: 'block',
+                            }}
+                            tintColor={dangerColor}
+                            size={18}
+                          />
+                          <Text className="flex-1 text-xs leading-[18px] text-red-900 dark:text-red-200">
+                            Esta app no está pensada para Responsables Inscriptos ni Sociedades
+                            (SRL, SAS, SA) ni liquida IVA/Ganancias. No nos hacemos responsables por
+                            su uso en esos casos.
+                          </Text>
+                        </View>
+                      ) : null}
                     </View>
+                  ) : null}
 
-                    {esMonotributista ? (
-                      <>
-                        <View style={styles.fieldGroup}>
-                          <Text style={[styles.label, { color: palette.text }]}>
-                            Nombre y apellido del titular (opcional)
+                  {paso === 'datos' ? (
+                    <View className="flex-1 gap-3.5">
+                      <View className="gap-1">
+                        <Text className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-zinc-50">
+                          {esMonotributista ? 'Datos de tu Monotributo' : 'Datos de tu kiosco'}
+                        </Text>
+                        <Text className="text-sm leading-5 text-slate-600 dark:text-zinc-400">
+                          {esMonotributista
+                            ? 'Se guardan solo en tu teléfono (sin conexión a ARCA) para advertencias y cuidados.'
+                            : 'Modo interno 100% offline, sin datos ante ARCA.'}
+                        </Text>
+                      </View>
+
+                      <View className="gap-3 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-zinc-800 dark:bg-zinc-900">
+                        <View className="gap-1">
+                          <Text className="text-xs font-semibold text-slate-800 dark:text-zinc-200">
+                            Nombre del kiosco
                           </Text>
                           <TextInput
-                            value={nombreTitular}
-                            onChangeText={setNombreTitular}
-                            placeholder="Ej. Juan Pérez"
-                            placeholderTextColor={palette.placeholder}
+                            value={nombreKiosco}
+                            onChangeText={setNombreKiosco}
+                            placeholder="Ej. Kiosco El Mate"
+                            placeholderTextColor={placeholderColor}
                             autoCapitalize="words"
                             returnKeyType="done"
-                            style={[
-                              styles.input,
-                              {
-                                backgroundColor: palette.bg,
-                                borderColor: palette.border,
-                                color: palette.text,
-                              },
-                            ]}
+                            className="min-h-[42px] rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
                           />
                         </View>
 
-                        <View style={styles.fieldGroup}>
-                          <Text style={[styles.label, { color: palette.text }]}>
-                            CUIT / CUIL (opcional)
-                          </Text>
-                          <TextInput
-                            value={cuitInput}
-                            onChangeText={handleChangeCuit}
-                            placeholder="20-12345678-9"
-                            placeholderTextColor={palette.placeholder}
-                            keyboardType="number-pad"
-                            maxLength={13}
-                            style={[
-                              styles.input,
-                              {
-                                backgroundColor: palette.bg,
-                                borderColor: errorCuit ? palette.dangerBorder : palette.border,
-                                color: palette.text,
-                              },
-                            ]}
-                          />
-                          {errorCuit ? (
-                            <Text style={[styles.fieldError, { color: palette.dangerTitle }]}>
-                              {errorCuit}
-                            </Text>
-                          ) : (
-                            <Text style={[styles.fieldHint, { color: palette.textMuted }]}>
-                              Se guarda solo en tu teléfono. No se envía a ARCA.
-                            </Text>
-                          )}
-                        </View>
+                        {esMonotributista ? (
+                          <>
+                            <View className="flex-row gap-2.5">
+                              <View className="flex-1 gap-1">
+                                <Text className="text-xs font-semibold text-slate-800 dark:text-zinc-200">
+                                  Titular (opcional)
+                                </Text>
+                                <TextInput
+                                  value={nombreTitular}
+                                  onChangeText={setNombreTitular}
+                                  placeholder="Juan Pérez"
+                                  placeholderTextColor={placeholderColor}
+                                  autoCapitalize="words"
+                                  returnKeyType="done"
+                                  className="min-h-[42px] rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                                />
+                              </View>
 
-                        <View style={styles.fieldGroup}>
-                          <Text style={[styles.label, { color: palette.text }]}>
-                            Categoría de Monotributo (para advertencias)
-                          </Text>
-                          <View style={styles.categoryGrid}>
-                            {CATEGORIAS_MONOTRIBUTO.map((cat) => {
-                              const activa = categoria === cat;
-                              return (
-                                <Pressable
-                                  key={cat}
-                                  onPress={() => setCategoria(activa ? null : cat)}
-                                  accessibilityRole="radio"
-                                  accessibilityState={{ selected: activa }}
-                                  style={({ pressed }) => [
-                                    styles.categoryChip,
-                                    {
-                                      backgroundColor: activa ? palette.accent : palette.bg,
-                                      borderColor: activa ? palette.accent : palette.border,
-                                    },
-                                    pressed && styles.pressed,
-                                  ]}>
-                                  <Text
-                                    style={[
-                                      styles.categoryChipText,
-                                      { color: activa ? palette.buttonText : palette.text },
-                                    ]}>
-                                    {cat}
-                                  </Text>
-                                </Pressable>
-                              );
-                            })}
-                          </View>
-
-                          {referenciaCategoria ? (
-                            <View
-                              style={[
-                                styles.referenceBox,
-                                {
-                                  backgroundColor: palette.accentBg,
-                                  borderColor: palette.accentBorder,
-                                },
-                              ]}>
-                              <Text style={[styles.referenceTitle, { color: palette.accentText }]}>
-                                Categoría {referenciaCategoria.categoria} · Tope anual orientativo:{' '}
-                                {formatearPesosARS(referenciaCategoria.topeAnualOrientativoARS)}
-                              </Text>
-                              <Text style={[styles.referenceBody, { color: palette.textMuted }]}>
-                                Promedio mensual aprox.:{' '}
-                                {formatearPesosARS(
-                                  referenciaCategoria.topeAnualOrientativoARS / 12
-                                )}
-                                . Precio unitario máx. orientativo por producto:{' '}
-                                {formatearPesosARS(PRECIO_UNITARIO_MAXIMO_ORIENTATIVO_ARS)}.
-                              </Text>
+                              <View className="flex-1 gap-1">
+                                <Text className="text-xs font-semibold text-slate-800 dark:text-zinc-200">
+                                  CUIT / CUIL (opc.)
+                                </Text>
+                                <TextInput
+                                  value={cuitInput}
+                                  onChangeText={(v) => setCuitInput(formatearCuit(v))}
+                                  placeholder="20-12345678-9"
+                                  placeholderTextColor={placeholderColor}
+                                  keyboardType="number-pad"
+                                  maxLength={13}
+                                  className={`min-h-[42px] rounded-lg border bg-slate-50 px-3 text-sm text-slate-900 dark:bg-zinc-950 dark:text-zinc-100 ${
+                                    errorCuit
+                                      ? 'border-red-500 dark:border-red-500'
+                                      : 'border-slate-200 dark:border-zinc-700'
+                                  }`}
+                                />
+                              </View>
                             </View>
-                          ) : (
-                            <Text style={[styles.fieldHint, { color: palette.textMuted }]}>
-                              Si todavía no la sabés, podés dejarlo sin elegir y cargarlo después.
-                            </Text>
-                          )}
+
+                            {errorCuit ? (
+                              <Text className="text-xs font-semibold text-red-700 dark:text-red-400">
+                                {errorCuit}
+                              </Text>
+                            ) : null}
+
+                            <View className="gap-1.5">
+                              <Text className="text-xs font-semibold text-slate-800 dark:text-zinc-200">
+                                Categoría (opcional, para advertencias)
+                              </Text>
+                              <View className="flex-row flex-wrap gap-1.5">
+                                {CATEGORIAS_MONOTRIBUTO.map((cat) => {
+                                  const activa = categoria === cat;
+                                  return (
+                                    <Pressable
+                                      key={cat}
+                                      onPress={() => setCategoria(activa ? null : cat)}
+                                      accessibilityRole="radio"
+                                      accessibilityState={{ selected: activa }}
+                                      className={`min-h-[36px] min-w-[42px] items-center justify-center rounded-lg border px-2.5 active:opacity-75 ${
+                                        activa
+                                          ? 'border-emerald-700 bg-emerald-700 dark:border-emerald-400 dark:bg-emerald-400'
+                                          : 'border-slate-200 bg-slate-50 dark:border-zinc-700 dark:bg-zinc-950'
+                                      }`}>
+                                      <Text
+                                        className={`text-sm font-bold ${
+                                          activa
+                                            ? 'text-white dark:text-emerald-950'
+                                            : 'text-slate-900 dark:text-zinc-100'
+                                        }`}>
+                                        {cat}
+                                      </Text>
+                                    </Pressable>
+                                  );
+                                })}
+                              </View>
+
+                              {referenciaCategoria ? (
+                                <Text className="text-xs font-semibold leading-[17px] text-emerald-800 dark:text-emerald-300">
+                                  Cat. {referenciaCategoria.categoria}: tope anual orientativo{' '}
+                                  {formatearPesosARS(referenciaCategoria.topeAnualOrientativoARS)}{' '}
+                                  (~
+                                  {formatearPesosARS(
+                                    referenciaCategoria.topeAnualOrientativoARS / 12
+                                  )}
+                                  /mes).
+                                </Text>
+                              ) : (
+                                <Text className="text-xs text-slate-500 dark:text-zinc-400">
+                                  Si no la sabés ahora, podés cargarla después desde Inicio.
+                                </Text>
+                              )}
+                            </View>
+
+                            <Pressable
+                              onPress={() => setMostrarCuidados(true)}
+                              accessibilityRole="button"
+                              className="flex-row items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 active:opacity-80 dark:border-amber-800 dark:bg-amber-950/50">
+                              <SymbolView
+                                name={{
+                                  ios: 'exclamationmark.triangle.fill',
+                                  android: 'warning',
+                                  web: 'warning',
+                                }}
+                                tintColor={warnColor}
+                                size={16}
+                              />
+                              <Text className="flex-1 text-xs font-bold text-amber-900 dark:text-amber-300">
+                                Ver cuidados del Monotributo y tabla ARCA
+                              </Text>
+                            </Pressable>
+                          </>
+                        ) : (
+                          <Text className="text-xs leading-[18px] text-slate-500 dark:text-zinc-400">
+                            La regularización tributaria y cualquier obligación fiscal quedan bajo
+                            tu exclusiva responsabilidad.
+                          </Text>
+                        )}
+                      </View>
+                    </View>
+                  ) : null}
+
+                  {paso === 'legal' ? (
+                    <View className="flex-1 gap-3.5">
+                      <View className="gap-1">
+                        <Text className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-zinc-50">
+                          Aviso y Términos
+                        </Text>
+                        <Text className="text-sm leading-5 text-slate-600 dark:text-zinc-400">
+                          Confirmá que leíste el alcance de la app antes de continuar.
+                        </Text>
+                      </View>
+
+                      <View className="gap-3 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-zinc-800 dark:bg-zinc-900">
+                        <View className="rounded-lg border border-slate-200 bg-slate-100 p-3 dark:border-zinc-800 dark:bg-zinc-950">
+                          <Text className="text-xs leading-[19px] text-slate-800 dark:text-zinc-200">
+                            Esta app gratuita está pensada solo para{' '}
+                            <Text className="font-bold">kioscos monotributistas e informales</Text>.{' '}
+                            <Text className="font-bold">
+                              NO es para Responsables Inscriptos ni Sociedades (SRL, SAS, SA)
+                            </Text>{' '}
+                            ni se conecta con ARCA.{' '}
+                            <Text className="font-bold">No nos hacemos responsables</Text> por su
+                            uso fiscal o legal: asesorate siempre con un contador.
+                          </Text>
                         </View>
-                      </>
+
+                        <Pressable
+                          onPress={() => setLeyoAvisoRegimen((prev) => !prev)}
+                          accessibilityRole="checkbox"
+                          accessibilityState={{ checked: leyoAvisoRegimen }}
+                          className="flex-row items-start gap-2.5 active:opacity-75">
+                          <View
+                            className={`mt-0.5 h-5.5 w-5.5 items-center justify-center rounded-md border-[1.5px] ${
+                              leyoAvisoRegimen
+                                ? 'border-emerald-700 bg-emerald-700 dark:border-emerald-400 dark:bg-emerald-400'
+                                : 'border-slate-300 bg-slate-50 dark:border-zinc-700 dark:bg-zinc-950'
+                            }`}>
+                            {leyoAvisoRegimen ? (
+                              <SymbolView
+                                name={{ ios: 'checkmark', android: 'check', web: 'check' }}
+                                tintColor={checkColor}
+                                size={14}
+                              />
+                            ) : null}
+                          </View>
+                          <Text className="flex-1 text-xs leading-[18px] text-slate-900 dark:text-zinc-100">
+                            Leí y entendí este aviso: sé que no es para Responsables Inscriptos ni
+                            Sociedades y que no se hacen responsables.
+                          </Text>
+                        </Pressable>
+
+                        <Pressable
+                          onPress={() => setAceptoTerminos((prev) => !prev)}
+                          accessibilityRole="checkbox"
+                          accessibilityState={{ checked: aceptoTerminos }}
+                          className="flex-row items-start gap-2.5 active:opacity-75">
+                          <View
+                            className={`mt-0.5 h-5.5 w-5.5 items-center justify-center rounded-md border-[1.5px] ${
+                              aceptoTerminos
+                                ? 'border-emerald-700 bg-emerald-700 dark:border-emerald-400 dark:bg-emerald-400'
+                                : 'border-slate-300 bg-slate-50 dark:border-zinc-700 dark:bg-zinc-950'
+                            }`}>
+                            {aceptoTerminos ? (
+                              <SymbolView
+                                name={{ ios: 'checkmark', android: 'check', web: 'check' }}
+                                tintColor={checkColor}
+                                size={14}
+                              />
+                            ) : null}
+                          </View>
+                          <Text className="flex-1 text-xs leading-[18px] text-slate-900 dark:text-zinc-100">
+                            Leí y acepto los Términos y Condiciones de uso (v{TERMINOS_VERSION}).
+                          </Text>
+                        </Pressable>
+
+                        <Pressable
+                          onPress={() => setMostrarTerminos(true)}
+                          accessibilityRole="button"
+                          className="min-h-[40px] flex-row items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 active:opacity-75 dark:border-zinc-700 dark:bg-zinc-950">
+                          <SymbolView
+                            name={{
+                              ios: 'doc.text',
+                              android: 'description',
+                              web: 'description',
+                            }}
+                            tintColor={accentColor}
+                            size={16}
+                          />
+                          <Text className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                            Leer Términos y Condiciones completos
+                          </Text>
+                        </Pressable>
+                      </View>
+
+                      {errorGuardado ? (
+                        <Text className="text-center text-xs font-semibold text-red-700 dark:text-red-400">
+                          {errorGuardado}
+                        </Text>
+                      ) : null}
+                    </View>
+                  ) : null}
+                </ScrollView>
+
+                <View className="border-t border-slate-200 px-4 pt-2.5 pb-3 dark:border-zinc-800">
+                  <Pressable
+                    onPress={handleAccionPrincipal}
+                    disabled={!puedeContinuarPasoActual}
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: !puedeContinuarPasoActual }}
+                    className={`min-h-[50px] items-center justify-center rounded-xl px-4 ${
+                      puedeContinuarPasoActual
+                        ? 'bg-emerald-700 active:opacity-80 dark:bg-emerald-500'
+                        : 'bg-slate-200 dark:bg-zinc-800'
+                    }`}>
+                    {guardando ? (
+                      <ActivityIndicator color={checkColor} />
                     ) : (
-                      <Text style={[styles.fieldHint, { color: palette.textMuted }]}>
-                        En modo informal la app funciona 100% offline para tu control interno sin
-                        pedir datos ante ARCA. La regularización tributaria queda bajo tu exclusiva
-                        responsabilidad.
+                      <Text
+                        className={`text-base font-bold ${
+                          puedeContinuarPasoActual
+                            ? 'text-white dark:text-emerald-950'
+                            : 'text-slate-500 dark:text-zinc-500'
+                        }`}>
+                        {textoBotonPrincipal}
                       </Text>
                     )}
-                  </View>
-                </View>
-
-                {esMonotributista ? (
-                  <View
-                    style={[
-                      styles.alertBox,
-                      {
-                        backgroundColor: palette.warnBg,
-                        borderColor: palette.warnBorder,
-                      },
-                    ]}>
-                    <View style={styles.alertHeader}>
-                      <SymbolView
-                        name={{
-                          ios: 'exclamationmark.triangle.fill',
-                          android: 'warning',
-                          web: 'warning',
-                        }}
-                        tintColor={palette.warnTitle}
-                        size={19}
-                      />
-                      <Text style={[styles.alertTitle, { color: palette.warnTitle }]}>
-                        Cuidados importantes del Monotributo
-                      </Text>
-                    </View>
-                    <View style={styles.careList}>
-                      {CUIDADOS_MONOTRIBUTO.map((item) => (
-                        <Text
-                          key={item}
-                          style={[styles.alertBody, { color: palette.warnText }]}>
-                          • {item}
-                        </Text>
-                      ))}
-                    </View>
-                    <Pressable
-                      onPress={handleOpenArca}
-                      accessibilityRole="link"
-                      style={({ pressed }) => [styles.inlineLinkButton, pressed && styles.pressed]}>
-                      <Text style={[styles.inlineLinkText, { color: palette.warnTitle }]}>
-                        Ver tabla oficial de categorías en ARCA
-                      </Text>
-                    </Pressable>
-                  </View>
-                ) : null}
-
-                <View style={styles.sectionGroup}>
-                  <Text style={[styles.sectionTitle, { color: palette.text }]}>
-                    Aviso importante y confirmación obligatoria
-                  </Text>
-
-                  <View
-                    style={[
-                      styles.legalPanel,
-                      {
-                        backgroundColor: palette.surface,
-                        borderColor: palette.border,
-                      },
-                    ]}>
-                    <View
-                      style={[
-                        styles.disclaimerSummary,
-                        {
-                          backgroundColor: palette.surfaceAlt,
-                          borderColor: palette.border,
-                        },
-                      ]}>
-                      <Text style={[styles.disclaimerText, { color: palette.text }]}>
-                        Este sistema está pensado únicamente para{' '}
-                        <Text style={styles.bold}>kioscos monotributistas y casos informales</Text>.
-                        NO está pensado para{' '}
-                        <Text style={styles.bold}>
-                          Responsables Inscriptos ni Sociedades (SRL, SAS, SA)
-                        </Text>
-                        , ni está conectado con ARCA. No nos hacemos responsables por el uso fiscal,
-                        contable o legal que se haga con la app: consultá siempre a un contador.
-                      </Text>
-                    </View>
-
-                    <Pressable
-                      onPress={() => setLeyoAvisoRegimen((prev) => !prev)}
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: leyoAvisoRegimen }}
-                      style={({ pressed }) => [styles.checkboxRow, pressed && styles.pressed]}>
-                      <View
-                        style={[
-                          styles.checkboxBox,
-                          {
-                            backgroundColor: leyoAvisoRegimen ? palette.accent : palette.bg,
-                            borderColor: leyoAvisoRegimen ? palette.accent : palette.border,
-                          },
-                        ]}>
-                        {leyoAvisoRegimen ? (
-                          <SymbolView
-                            name={{ ios: 'checkmark', android: 'check', web: 'check' }}
-                            tintColor={palette.buttonText}
-                            size={14}
-                          />
-                        ) : null}
-                      </View>
-                      <Text style={[styles.checkboxLabel, { color: palette.text }]}>
-                        Leí y entendí este aviso: sé que la app no es para Responsables Inscriptos
-                        ni Sociedades y que sus creadores no se hacen responsables.
-                      </Text>
-                    </Pressable>
-
-                    <View style={styles.termsCheckboxWrapper}>
-                      <Pressable
-                        onPress={() => setAceptoTerminos((prev) => !prev)}
-                        accessibilityRole="checkbox"
-                        accessibilityState={{ checked: aceptoTerminos }}
-                        style={({ pressed }) => [styles.checkboxRow, pressed && styles.pressed]}>
-                        <View
-                          style={[
-                            styles.checkboxBox,
-                            {
-                              backgroundColor: aceptoTerminos ? palette.accent : palette.bg,
-                              borderColor: aceptoTerminos ? palette.accent : palette.border,
-                            },
-                          ]}>
-                          {aceptoTerminos ? (
-                            <SymbolView
-                              name={{ ios: 'checkmark', android: 'check', web: 'check' }}
-                              tintColor={palette.buttonText}
-                              size={14}
-                            />
-                          ) : null}
-                        </View>
-                        <Text style={[styles.checkboxLabel, { color: palette.text }]}>
-                          Leí y acepto los Términos y Condiciones de uso (v{TERMINOS_VERSION}).
-                        </Text>
-                      </Pressable>
-
-                      <Pressable
-                        onPress={() => setMostrarTerminos(true)}
-                        accessibilityRole="button"
-                        style={({ pressed }) => [
-                          styles.readTermsButton,
-                          { borderColor: palette.border, backgroundColor: palette.bg },
-                          pressed && styles.pressed,
-                        ]}>
-                        <SymbolView
-                          name={{
-                            ios: 'doc.text',
-                            android: 'description',
-                            web: 'description',
-                          }}
-                          tintColor={palette.accent}
-                          size={16}
-                        />
-                        <Text style={[styles.readTermsText, { color: palette.accent }]}>
-                          Leer Términos y Condiciones completos
-                        </Text>
-                      </Pressable>
-                    </View>
-                  </View>
+                  </Pressable>
                 </View>
               </>
-            ) : null}
-
-            {errorGuardado ? (
-              <Text style={[styles.submitError, { color: palette.dangerTitle }]}>
-                {errorGuardado}
-              </Text>
-            ) : null}
-
-            <View style={styles.footerBlock}>
-              <Pressable
-                onPress={handleContinuarDesdeDatos}
-                disabled={!puedeAvanzarDatos}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: !puedeAvanzarDatos }}
-                style={({ pressed }) => [
-                  styles.submitButton,
-                  {
-                    backgroundColor: puedeAvanzarDatos ? palette.accent : palette.disabledBg,
-                  },
-                  pressed && puedeAvanzarDatos && styles.pressed,
-                ]}>
-                {guardando ? (
-                  <ActivityIndicator color={palette.buttonText} />
-                ) : (
-                  <Text
-                    style={[
-                      styles.submitButtonText,
-                      { color: puedeAvanzarDatos ? palette.buttonText : palette.disabledText },
-                    ]}>
-                    {esEdicion ? 'Guardar cambios' : 'Continuar y crear PIN'}
-                  </Text>
-                )}
-              </Pressable>
-
-              {motivoBloqueo ? (
-                <Text style={[styles.helperFooterText, { color: palette.textMuted }]}>
-                  {motivoBloqueo}
-                </Text>
-              ) : null}
-            </View>
+            )}
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
 
       <TermsModal visible={mostrarTerminos} onClose={() => setMostrarTerminos(false)} />
-    </SafeAreaView>
+      <MonotributoCareModal
+        visible={mostrarCuidados}
+        categoria={categoria}
+        onClose={() => setMostrarCuidados(false)}
+      />
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-  },
-  flex: {
-    flex: 1,
-  },
-  pinContainer: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
-    paddingBottom: Spacing.four,
-  },
-  pinTopBar: {
-    alignItems: 'flex-start',
-  },
-  pinBody: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pinIconBadge: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 14,
-  },
-  pinHeading: {
-    fontSize: 26,
-    fontWeight: '800',
-    letterSpacing: -0.5,
-    textAlign: 'center',
-    marginBottom: 8,
-  },
-  pinSubtitle: {
-    fontSize: 14,
-    lineHeight: 20,
-    textAlign: 'center',
-    maxWidth: 320,
-  },
-  pinFeedbackSlot: {
-    minHeight: 28,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 14,
-    marginBottom: 14,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    alignItems: 'center',
-    paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.four,
-    paddingBottom: Spacing.five,
-  },
-  inner: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    gap: Spacing.four,
-  },
-  headerBlock: {
-    gap: Spacing.two,
-  },
-  backButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 6,
-    paddingVertical: 4,
-    marginBottom: 4,
-  },
-  backButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  heading: {
-    fontSize: 28,
-    fontWeight: '800',
-    letterSpacing: -0.6,
-    lineHeight: 34,
-  },
-  lead: {
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  sectionGroup: {
-    gap: Spacing.two,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: -0.2,
-  },
-  optionsList: {
-    gap: 10,
-  },
-  regimeRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-    padding: 14,
-    borderRadius: 12,
-  },
-  radioOuter: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 1,
-  },
-  radioInner: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  regimeContent: {
-    flex: 1,
-    gap: 4,
-  },
-  regimeTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  regimeTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  badgeText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  regimeDescription: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  alertBox: {
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 10,
-  },
-  alertHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  alertTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    flex: 1,
-    lineHeight: 20,
-  },
-  alertBody: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  careList: {
-    gap: 6,
-  },
-  inlineLinkButton: {
-    alignSelf: 'flex-start',
-    paddingVertical: 4,
-  },
-  inlineLinkText: {
-    fontSize: 14,
-    fontWeight: '700',
-    textDecorationLine: 'underline',
-  },
-  formPanel: {
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 16,
-  },
-  fieldGroup: {
-    gap: 6,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  input: {
-    minHeight: 46,
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    fontSize: 15,
-  },
-  fieldHint: {
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  fieldError: {
-    fontSize: 13,
-    fontWeight: '600',
-    lineHeight: 18,
-  },
-  pinErrorText: {
-    fontSize: 13,
-    fontWeight: '600',
-    lineHeight: 18,
-    textAlign: 'center',
-  },
-  categoryGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 2,
-  },
-  categoryChip: {
-    minWidth: 44,
-    minHeight: 42,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  categoryChipText: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  referenceBox: {
-    marginTop: 6,
-    padding: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    gap: 4,
-  },
-  referenceTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    lineHeight: 19,
-  },
-  referenceBody: {
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  legalPanel: {
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 14,
-  },
-  disclaimerSummary: {
-    padding: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-  disclaimerText: {
-    fontSize: 13.5,
-    lineHeight: 20,
-  },
-  bold: {
-    fontWeight: '700',
-  },
-  checkboxRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-  },
-  checkboxBox: {
-    width: 24,
-    height: 24,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 1,
-  },
-  checkboxLabel: {
-    flex: 1,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  termsCheckboxWrapper: {
-    gap: 10,
-  },
-  readTermsButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    minHeight: 42,
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-  },
-  readTermsText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  submitError: {
-    fontSize: 14,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  footerBlock: {
-    gap: 8,
-    marginTop: 4,
-  },
-  submitButton: {
-    minHeight: 52,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.four,
-  },
-  submitButtonText: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  helperFooterText: {
-    fontSize: 13,
-    textAlign: 'center',
-    lineHeight: 18,
-  },
-  pressed: {
-    opacity: 0.78,
-  },
-});

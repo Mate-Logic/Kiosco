@@ -1,3 +1,4 @@
+export { MonotributoCareModal } from './monotributo-care-modal';
 export { OnboardingScreen } from './onboarding-screen';
 export { PinLockScreen } from './pin-lock-screen';
 export { PinPad } from './pin-pad';

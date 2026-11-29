@@ -1,6 +1,5 @@
 import { SymbolView } from 'expo-symbols';
-import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { Pressable, Text, useColorScheme, View } from 'react-native';
 
 import { PIN_LENGTH } from '@/db';
 
@@ -20,30 +19,7 @@ const KEYPAD_ROWS = [
 
 export function PinPad({ value, onChange, disabled = false, hasError = false }: PinPadProps) {
   const isDark = useColorScheme() === 'dark';
-
-  const palette = useMemo(
-    () =>
-      isDark
-        ? {
-            keyBg: '#181E24',
-            keyBorder: '#2C3540',
-            keyPressed: '#252E38',
-            keyText: '#F3F6F8',
-            dotEmpty: '#2C3540',
-            dotFilled: '#2ECC71',
-            dotError: '#FCA5A5',
-          }
-        : {
-            keyBg: '#FFFFFF',
-            keyBorder: '#D5DCE2',
-            keyPressed: '#E8EDF2',
-            keyText: '#11161A',
-            dotEmpty: '#CFD7DF',
-            dotFilled: '#146C43',
-            dotError: '#B42318',
-          },
-    [isDark]
-  );
+  const iconColor = isDark ? '#F3F6F8' : '#11161A';
 
   const handleDigit = (digit: string) => {
     if (disabled || value.length >= PIN_LENGTH) {
@@ -60,62 +36,47 @@ export function PinPad({ value, onChange, disabled = false, hasError = false }: 
   };
 
   return (
-    <View style={styles.container}>
+    <View className="w-full max-w-[320px] items-center gap-7">
       <View
-        style={styles.dotsRow}
+        className="flex-row items-center justify-center gap-4"
         accessibilityLabel={`${value.length} de ${PIN_LENGTH} dígitos ingresados`}>
         {Array.from({ length: PIN_LENGTH }, (_, index) => {
           const filled = index < value.length;
-          return (
-            <View
-              key={index}
-              style={[
-                styles.dot,
-                {
-                  backgroundColor: filled
-                    ? hasError
-                      ? palette.dotError
-                      : palette.dotFilled
-                    : 'transparent',
-                  borderColor: hasError
-                    ? palette.dotError
-                    : filled
-                      ? palette.dotFilled
-                      : palette.dotEmpty,
-                },
-              ]}
-            />
-          );
+          const dotClass = hasError
+            ? filled
+              ? 'border-red-600 bg-red-600 dark:border-red-400 dark:bg-red-400'
+              : 'border-red-600 bg-transparent dark:border-red-400'
+            : filled
+              ? 'border-emerald-700 bg-emerald-700 dark:border-emerald-400 dark:bg-emerald-400'
+              : 'border-slate-300 bg-transparent dark:border-zinc-700';
+
+          return <View key={index} className={`h-4 w-4 rounded-full border-2 ${dotClass}`} />;
         })}
       </View>
 
-      <View style={styles.keypad}>
+      <View className="w-full gap-3.5">
         {KEYPAD_ROWS.map((row, rowIndex) => (
-          <View key={rowIndex} style={styles.keypadRow}>
+          <View key={rowIndex} className="flex-row justify-between gap-3.5">
             {row.map((key) => {
               if (key === '') {
-                return <View key="spacer" style={styles.keySpacer} />;
+                return <View key="spacer" className="h-16 flex-1" />;
               }
 
               if (key === 'backspace') {
+                const isDisabled = disabled || value.length === 0;
                 return (
                   <Pressable
                     key="backspace"
                     onPress={handleBackspace}
-                    disabled={disabled || value.length === 0}
+                    disabled={isDisabled}
                     accessibilityRole="button"
                     accessibilityLabel="Borrar dígito"
-                    style={({ pressed }) => [
-                      styles.keyButton,
-                      {
-                        backgroundColor: pressed ? palette.keyPressed : palette.keyBg,
-                        borderColor: palette.keyBorder,
-                        opacity: disabled || value.length === 0 ? 0.45 : 1,
-                      },
-                    ]}>
+                    className={`h-16 flex-1 items-center justify-center rounded-2xl border border-slate-200 bg-white active:bg-slate-100 dark:border-zinc-800 dark:bg-zinc-900 dark:active:bg-zinc-800 ${
+                      isDisabled ? 'opacity-40' : 'opacity-100'
+                    }`}>
                     <SymbolView
                       name={{ ios: 'delete.left', android: 'backspace', web: 'backspace' }}
-                      tintColor={palette.keyText}
+                      tintColor={iconColor}
                       size={22}
                     />
                   </Pressable>
@@ -129,15 +90,12 @@ export function PinPad({ value, onChange, disabled = false, hasError = false }: 
                   disabled={disabled}
                   accessibilityRole="button"
                   accessibilityLabel={`Dígito ${key}`}
-                  style={({ pressed }) => [
-                    styles.keyButton,
-                    {
-                      backgroundColor: pressed ? palette.keyPressed : palette.keyBg,
-                      borderColor: palette.keyBorder,
-                      opacity: disabled ? 0.55 : 1,
-                    },
-                  ]}>
-                  <Text style={[styles.keyText, { color: palette.keyText }]}>{key}</Text>
+                  className={`h-16 flex-1 items-center justify-center rounded-2xl border border-slate-200 bg-white active:bg-slate-100 dark:border-zinc-800 dark:bg-zinc-900 dark:active:bg-zinc-800 ${
+                    disabled ? 'opacity-50' : 'opacity-100'
+                  }`}>
+                  <Text className="text-2xl font-bold tabular-nums text-slate-900 dark:text-zinc-100">
+                    {key}
+                  </Text>
                 </Pressable>
               );
             })}
@@ -147,50 +105,3 @@ export function PinPad({ value, onChange, disabled = false, hasError = false }: 
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    width: '100%',
-    maxWidth: 320,
-    alignItems: 'center',
-    gap: 28,
-  },
-  dotsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 18,
-  },
-  dot: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    borderWidth: 2,
-  },
-  keypad: {
-    width: '100%',
-    gap: 14,
-  },
-  keypadRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 14,
-  },
-  keySpacer: {
-    flex: 1,
-    height: 66,
-  },
-  keyButton: {
-    flex: 1,
-    height: 66,
-    borderRadius: 16,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  keyText: {
-    fontSize: 26,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-  },
-});
