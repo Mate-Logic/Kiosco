@@ -75,3 +75,19 @@ Todos los commits deben seguir estrictamente la especificación **Conventional C
 - **Sincronización en clones o worktrees nuevos:** Al preparar un worktree o clon nuevo, ejecutar `bunx @expo/agent-cli@latest install` para instalar dependencias del lockfile y regenerar los enlaces de skills.
 - **Lectura previa obligatoria:** Antes de escribir código que use un paquete de Expo con skill vinculada (como `expo-sqlite`), listar y leer su skill mediante `bunx @expo/agent-cli@latest skills:list` / `bunx @expo/agent-cli@latest skills:show <nombre>` (o leyendo `.agents/skills/<nombre>/SKILL.md` y sus `references/`).
 - **No commitear symlinks generados:** Respetar el bloque `# @generated expo skills start ... end` administrado automáticamente en `.gitignore`.
+
+## Skill de GitHub CLI (`gh`)
+
+Es de **uso obligatorio** contar con la skill oficial de GitHub CLI (`gh`) y seguir sus patrones (`SKILL.md`) al interactuar con GitHub:
+
+- **Instalación (alcance de usuario):**
+  ```bash
+  gh skill install cli/cli gh --scope user
+  ```
+  (En modo no interactivo, especificar el agente objetivo con `--agent`, por ejemplo `--agent antigravity-cli`).
+- **Alcance habilitado obligatorio:** Usar la skill de `gh` para:
+  - **Consultar información de repositorios:** metadatos, ramas, archivos y directorios remotos sin clonar (`gh repo view`, `gh repo read-file`, `gh repo read-dir`).
+  - **Investigar Issues y PRs:** listar, inspeccionar comentarios, diffs y estado de revisiones (`gh issue list/view`, `gh pr list/view/diff`, `gh search issues/prs`, y `gh api` para hilos de review).
+  - **Buscar código en otros repositorios:** búsquedas cross-repo con `gh search code` pasando cada calificador como token separado (`repo:`, `owner:`, etc.).
+  - **Consultar información de GitHub Actions:** workflows, ejecuciones, logs y checks de PR (`gh run list/view`, `gh workflow list`, `gh pr checks`, `gh event listen`).
+- **Buenas prácticas de la skill:** Preferir salida estructurada (`--json` + `--jq`), respetar límites de paginación (`-L` / `--paginate`), apuntar explícitamente con `--repo OWNER/REPO` cuando corresponda y recurrir a `gh api` para campos no expuestos en los subcomandos tipados.
