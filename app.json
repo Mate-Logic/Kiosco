@@ -8,9 +8,11 @@
     "scheme": "kiosco",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.matelogic.kiosco"
     },
     "android": {
+      "package": "com.matelogic.kiosco",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
