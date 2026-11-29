@@ -3,18 +3,20 @@ name: Compilación y Releases
 on:
   push:
     branches:
-      - '**'
+      - main
     tags:
       - '*'
   pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CI: '1'
@@ -24,9 +26,63 @@ jobs:
   check:
     name: Lint y Typecheck
     runs-on: ubuntu-latest
+    outputs:
+      needs_android_build: ${{ steps.changes.outputs.needs_android_build }}
     steps:
       - name: Clonar repositorio
         uses: actions/checkout@v4
+
+      - name: Detectar si requiere compilación Android
+        id: changes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          if [ "${REF_TYPE}" = "tag" ] || [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+            echo "needs_android_build=true" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+
+          COMPARE_BASE=""
+          if [ "${EVENT_NAME}" = "pull_request" ] && [ -n "${BASE_SHA}" ]; then
+            COMPARE_BASE="${BASE_SHA}"
+          elif [ "${EVENT_NAME}" = "push" ] && [ -n "${BEFORE_SHA}" ] && [ "${BEFORE_SHA}" != "0000000000000000000000000000000000000000" ]; then
+            COMPARE_BASE="${BEFORE_SHA}"
+          fi
+
+          if [ -z "${COMPARE_BASE}" ]; then
+            echo "needs_android_build=true" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+
+          git fetch --no-tags --depth=1 origin "${COMPARE_BASE}" || true
+          CHANGED_FILES="$(git diff --name-only "${COMPARE_BASE}" "${HEAD_SHA}" 2>/dev/null || true)"
+
+          if [ -z "${CHANGED_FILES}" ]; then
+            echo "needs_android_build=true" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+
+          NEEDS_BUILD="false"
+          while IFS= read -r file; do
+            case "${file}" in
+              *.md|.gitignore|LICENSE|.vscode/*|.claude/*|.agents/*)
+                ;;
+              *)
+                NEEDS_BUILD="true"
+                break
+                ;;
+            esac
+          done <<< "${CHANGED_FILES}"
+
+          echo "Archivos modificados:"
+          echo "${CHANGED_FILES}"
+          echo "needs_android_build=${NEEDS_BUILD}" >> "${GITHUB_OUTPUT}"
 
       - name: Configurar Bun
         uses: oven-sh/setup-bun@v2
@@ -46,6 +102,7 @@ jobs:
   build-android:
     name: Compilar APK Android
     needs: check
+    if: needs.check.outputs.needs_android_build == 'true'
     runs-on: ubuntu-latest
     outputs:
       apk_name: ${{ steps.package.outputs.apk_name }}
@@ -54,6 +111,17 @@ jobs:
     steps:
       - name: Clonar repositorio
         uses: actions/checkout@v4
+
+      - name: Definir perfil de compilación
+        id: profile
+        run: |
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
+            echo "abis=arm64-v8a" >> "${GITHUB_OUTPUT}"
+            echo "minify=false" >> "${GITHUB_OUTPUT}"
+          else
+            echo "abis=armeabi-v7a,arm64-v8a" >> "${GITHUB_OUTPUT}"
+            echo "minify=true" >> "${GITHUB_OUTPUT}"
+          fi
 
       - name: Configurar Node.js
         uses: actions/setup-node@v4
@@ -69,8 +137,29 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Configurar caché de Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - name: Configurar caché de Gradle (v6 enhanced)
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Restaurar caché de ccache (C/C++ NDK)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-android-${{ steps.profile.outputs.abis }}-${{ hashFiles('bun.lock', 'app.json') }}
+          restore-keys: |
+            ccache-android-${{ steps.profile.outputs.abis }}-
+            ccache-android-
+
+      - name: Instalar y configurar ccache
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ccache
+          mkdir -p "${HOME}/.cache/ccache"
+          echo "CCACHE_DIR=${HOME}/.cache/ccache" >> "${GITHUB_ENV}"
+          CCACHE_DIR="${HOME}/.cache/ccache" ccache --set-config=max_size=2G
+          CCACHE_DIR="${HOME}/.cache/ccache" ccache --set-config=compression=true
+          CCACHE_DIR="${HOME}/.cache/ccache" ccache --set-config=base_dir="${GITHUB_WORKSPACE}"
+          CCACHE_DIR="${HOME}/.cache/ccache" ccache --set-config=sloppiness=pch_defines,time_macros,include_file_mtime,include_file_ctime
+          CCACHE_DIR="${HOME}/.cache/ccache" ccache --zero-stats
 
       - name: Instalar dependencias
         run: bun install --frozen-lockfile
@@ -80,12 +169,21 @@ jobs:
 
       - name: Compilar APK release con Gradle
         working-directory: android
+        env:
+          ANDROID_ABIS: ${{ steps.profile.outputs.abis }}
+          ENABLE_MINIFY: ${{ steps.profile.outputs.minify }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease \
             --no-daemon \
-            -PreactNativeArchitectures=armeabi-v7a,arm64-v8a \
+            --build-cache \
+            --parallel \
+            -PreactNativeArchitectures="${ANDROID_ABIS}" \
+            -Pandroid.enableMinifyInReleaseBuilds="${ENABLE_MINIFY}" \
             -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m"
+
+      - name: Estadísticas de ccache
+        run: ccache --show-stats
 
       - name: Empaquetar y firmar APK
         id: package
