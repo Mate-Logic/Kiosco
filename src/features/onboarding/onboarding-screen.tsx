@@ -1,4 +1,3 @@
-import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -7,12 +6,12 @@ import {
   Pressable,
   ScrollView,
   Text,
-  TextInput,
-  useColorScheme,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Boton, BotonIcono, Campo, Casilla, Icono, icono, Superficie, TextoError } from '@/components/ui';
+import { NumerosTabulares, Paleta, Sombra } from '@/constants/theme';
 import {
   CATEGORIAS_MONOTRIBUTO,
   esCuitValido,
@@ -55,7 +54,6 @@ export function OnboardingScreen({
   onComplete,
   onCancel,
 }: OnboardingScreenProps) {
-  const isDark = useColorScheme() === 'dark';
   const { saveConfig } = useKioskConfig();
 
   const esEdicion = initialConfig !== null;
@@ -86,13 +84,6 @@ export function OnboardingScreen({
 
   const [guardando, setGuardando] = useState(false);
   const [errorGuardado, setErrorGuardado] = useState<string | null>(null);
-
-  const mutedIcon = isDark ? '#A1A1AA' : '#64748B';
-  const accentColor = isDark ? '#34D399' : '#047857';
-  const warnColor = isDark ? '#FBBF24' : '#B45309';
-  const dangerColor = isDark ? '#F87171' : '#B91C1C';
-  const checkColor = isDark ? '#052E16' : '#FFFFFF';
-  const placeholderColor = isDark ? '#71717A' : '#94A3B8';
 
   const regimenEsNoSoportado =
     regimenSeleccionado === 'responsable_inscripto' || regimenSeleccionado === 'sociedad';
@@ -243,92 +234,60 @@ export function OnboardingScreen({
     }
   };
 
-  return (
-    <View className="flex-1 bg-slate-50 dark:bg-zinc-950">
-      <SafeAreaView style={{ flex: 1 }}>
-        <KeyboardAvoidingView
-          className="flex-1"
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <View className="w-full max-w-[800px] flex-1 self-center">
-            <View className="flex-row items-center justify-between gap-4 px-4 py-2">
-              <View className="min-w-[88px]">
-                {mostrarBotonVolver ? (
-                  <Pressable
-                    onPress={handleVolver}
-                    disabled={guardando}
-                    accessibilityRole="button"
-                    hitSlop={8}
-                    className="flex-row items-center gap-1 py-1 active:opacity-70">
-                    <SymbolView
-                      name={{
-                        ios: paso === 'regimen' ? 'xmark' : 'chevron.left',
-                        android: paso === 'regimen' ? 'close' : 'arrow_back',
-                        web: paso === 'regimen' ? 'close' : 'arrow_back',
-                      }}
-                      tintColor={mutedIcon}
-                      size={18}
-                    />
-                    <Text className="text-sm font-semibold text-slate-600 dark:text-zinc-400">
-                      {textoVolver}
-                    </Text>
-                  </Pressable>
-                ) : (
-                  <View className="h-7" />
-                )}
-              </View>
+  const progreso = indicePasoActual / totalPasos;
 
-              <View className="max-w-[180px] flex-1 flex-row gap-1.5">
-                {Array.from({ length: totalPasos }, (_, idx) => {
-                  const pasoNum = idx + 1;
-                  const activo = pasoNum <= indicePasoActual;
-                  return (
-                    <View
-                      key={pasoNum}
-                      className={`h-1 flex-1 rounded-full ${
-                        activo
-                          ? 'bg-emerald-700 dark:bg-emerald-400'
-                          : 'bg-slate-200 dark:bg-zinc-800'
-                      }`}
-                    />
-                  );
-                })}
-              </View>
+  return (
+    <View className="flex-1 bg-fondo">
+      <SafeAreaView style={{ flex: 1 }}>
+        <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <View className="w-full max-w-[800px] flex-1 self-center">
+            <View className="min-h-[56px] flex-row items-center gap-2 px-2">
+              {mostrarBotonVolver ? (
+                <BotonIcono
+                  icono={paso === 'regimen' ? icono('xmark', 'close') : icono('chevron.left', 'arrow_back')}
+                  etiqueta={textoVolver}
+                  deshabilitado={guardando}
+                  onPress={handleVolver}
+                />
+              ) : (
+                <View className="w-12" />
+              )}
+              <Text className="flex-1 text-right text-sm font-medium text-tinta-2 pr-2" style={NumerosTabulares}>
+                Paso {indicePasoActual} de {totalPasos}
+              </Text>
+            </View>
+            <View
+              className="mx-4 h-1 overflow-hidden rounded-full bg-linea"
+              accessibilityRole="progressbar"
+              accessibilityValue={{ min: 0, max: totalPasos, now: indicePasoActual }}>
+              <View className="h-1 rounded-full bg-primario" style={{ width: `${progreso * 100}%` }} />
             </View>
 
             {paso === 'pin_crear' || paso === 'pin_confirmar' ? (
               <View className="flex-1 items-center justify-center px-6 pb-6">
-                <View className="mb-3 h-13 w-13 items-center justify-center rounded-2xl border border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950">
-                  <SymbolView
-                    name={{ ios: 'lock.fill', android: 'lock', web: 'lock' }}
-                    tintColor={accentColor}
-                    size={22}
-                  />
+                <View className="mb-4 h-16 w-16 items-center justify-center rounded-full bg-primario-suave">
+                  <Icono nombre={icono('lock.fill', 'lock')} color={Paleta.primarioTinta} tamano={28} />
                 </View>
-
-                <Text className="mb-1.5 text-center text-2xl font-extrabold tracking-tight text-slate-900 dark:text-zinc-50">
-                  {paso === 'pin_confirmar' ? 'Confirmá tu PIN' : 'Creá tu PIN de 4 dígitos'}
+                <Text className="mb-1.5 text-center text-[28px] font-bold leading-[34px] tracking-tight text-tinta">
+                  {paso === 'pin_confirmar' ? 'Confirmá tu PIN' : 'Creá tu PIN'}
                 </Text>
-                <Text className="max-w-[300px] text-center text-sm leading-5 text-slate-600 dark:text-zinc-400">
+                <Text className="max-w-[300px] text-center text-base leading-6 text-tinta-2">
                   {paso === 'pin_confirmar'
-                    ? 'Ingresá nuevamente los 4 dígitos para confirmar.'
-                    : 'Lo vas a usar cada vez que abras la app.'}
+                    ? 'Ingresá de nuevo los 4 dígitos.'
+                    : 'Cuatro dígitos para abrir la app cada vez.'}
                 </Text>
 
-                <View className="my-3 min-h-[24px] items-center justify-center">
+                <View className="my-4 min-h-[24px] items-center justify-center">
                   {guardando ? (
-                    <ActivityIndicator color={accentColor} />
-                  ) : errorPin ? (
-                    <Text className="text-center text-xs font-semibold text-red-700 dark:text-red-400">
-                      {errorPin}
-                    </Text>
-                  ) : null}
+                    <ActivityIndicator color={Paleta.primario} />
+                  ) : (
+                    <TextoError mensaje={errorPin} />
+                  )}
                 </View>
 
                 <PinPad
                   value={paso === 'pin_confirmar' ? pinConfirmacion : pinNuevo}
-                  onChange={
-                    paso === 'pin_confirmar' ? handleCambioPinConfirmar : handleCambioPinCrear
-                  }
+                  onChange={paso === 'pin_confirmar' ? handleCambioPinConfirmar : handleCambioPinCrear}
                   disabled={guardando}
                   hasError={Boolean(errorPin)}
                 />
@@ -337,106 +296,56 @@ export function OnboardingScreen({
               <>
                 <ScrollView
                   className="flex-1"
-                  contentContainerClassName="flex-grow px-4 pt-2 pb-3"
+                  contentContainerClassName="flex-grow px-4 pb-4 pt-5"
                   keyboardShouldPersistTaps="handled"
                   showsVerticalScrollIndicator={false}
                   bounces={false}>
                   {paso === 'regimen' ? (
-                    <View className="flex-1 gap-3.5">
-                      <View className="gap-1">
-                        <Text className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-zinc-50">
+                    <View className="gap-5">
+                      <View className="gap-1.5">
+                        <Text className="text-[28px] font-bold leading-[34px] tracking-tight text-tinta">
                           ¿Cuál es tu caso?
                         </Text>
-                        <Text className="text-sm leading-5 text-slate-600 dark:text-zinc-400">
-                          Pensada solo para kioscos monotributistas e informales en Argentina.
+                        <Text className="text-base leading-6 text-tinta-2">
+                          Kiosco es solo para monotributistas e informales en Argentina.
                         </Text>
                       </View>
 
-                      <View className="gap-2" accessibilityRole="radiogroup">
-                        {REGIMENES_FISCALES_ARGENTINA.map((item) => {
-                          const seleccionado = regimenSeleccionado === item.id;
-                          const rowStyle = seleccionado
-                            ? item.soportado
-                              ? 'border-[1.5px] border-emerald-700 bg-emerald-50 dark:border-emerald-400 dark:bg-emerald-950/50'
-                              : 'border-[1.5px] border-red-400 bg-red-50 dark:border-red-700 dark:bg-red-950/50'
-                            : 'border border-slate-200 bg-white dark:border-zinc-800 dark:bg-zinc-900';
+                      <View className="gap-2.5" accessibilityRole="radiogroup">
+                        {REGIMENES_FISCALES_ARGENTINA.filter((item) => item.soportado).map((item) => (
+                          <OpcionRegimen
+                            key={item.id}
+                            titulo={item.titulo}
+                            descripcion={`${item.comoFunciona} ${item.paraQuien}`}
+                            seleccionado={regimenSeleccionado === item.id}
+                            onPress={() => {
+                              setRegimenSeleccionado(item.id);
+                              setErrorGuardado(null);
+                            }}
+                          />
+                        ))}
 
-                          const radioBorder = seleccionado
-                            ? item.soportado
-                              ? 'border-emerald-700 dark:border-emerald-400'
-                              : 'border-red-700 dark:border-red-400'
-                            : 'border-slate-300 dark:border-zinc-700';
-
-                          return (
-                            <Pressable
-                              key={item.id}
-                              onPress={() => {
-                                setRegimenSeleccionado(item.id);
-                                setErrorGuardado(null);
-                              }}
-                              accessibilityRole="radio"
-                              accessibilityState={{ selected: seleccionado }}
-                              className={`flex-row items-start gap-2.5 rounded-xl px-3 py-2.5 active:opacity-80 ${rowStyle}`}>
-                              <View
-                                className={`mt-0.5 h-5 w-5 items-center justify-center rounded-full border-2 ${radioBorder}`}>
-                                {seleccionado ? (
-                                  <View
-                                    className={`h-2.5 w-2.5 rounded-full ${
-                                      item.soportado
-                                        ? 'bg-emerald-700 dark:bg-emerald-400'
-                                        : 'bg-red-700 dark:bg-red-400'
-                                    }`}
-                                  />
-                                ) : null}
-                              </View>
-
-                              <View className="flex-1 gap-0.5">
-                                <View className="flex-row items-center justify-between gap-2">
-                                  <Text className="shrink text-[15px] font-bold text-slate-900 dark:text-zinc-100">
-                                    {item.titulo}
-                                  </Text>
-                                  <View
-                                    className={`rounded-full border px-2 py-0.5 ${
-                                      item.soportado
-                                        ? 'border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950'
-                                        : 'border-red-300 bg-red-50 dark:border-red-800 dark:bg-red-950'
-                                    }`}>
-                                    <Text
-                                      className={`text-[11px] font-semibold ${
-                                        item.soportado
-                                          ? 'text-emerald-800 dark:text-emerald-300'
-                                          : 'text-red-700 dark:text-red-300'
-                                      }`}>
-                                      {item.soportado ? 'Compatible' : 'No soportado'}
-                                    </Text>
-                                  </View>
-                                </View>
-                                <Text
-                                  numberOfLines={2}
-                                  className="text-xs leading-[17px] text-slate-600 dark:text-zinc-400">
-                                  {item.comoFunciona} {item.paraQuien}
-                                </Text>
-                              </View>
-                            </Pressable>
-                          );
-                        })}
+                        <Text className="px-1 pt-2 text-sm font-medium text-tinta-2">No contemplados</Text>
+                        {REGIMENES_FISCALES_ARGENTINA.filter((item) => !item.soportado).map((item) => (
+                          <OpcionRegimen
+                            key={item.id}
+                            titulo={item.titulo}
+                            seleccionado={regimenSeleccionado === item.id}
+                            noSoportado
+                            onPress={() => {
+                              setRegimenSeleccionado(item.id);
+                              setErrorGuardado(null);
+                            }}
+                          />
+                        ))}
                       </View>
 
                       {regimenEsNoSoportado ? (
-                        <View className="flex-row items-start gap-2.5 rounded-xl border border-red-300 bg-red-50 p-3 dark:border-red-800 dark:bg-red-950/60">
-                          <SymbolView
-                            name={{
-                              ios: 'exclamationmark.octagon.fill',
-                              android: 'block',
-                              web: 'block',
-                            }}
-                            tintColor={dangerColor}
-                            size={18}
-                          />
-                          <Text className="flex-1 text-xs leading-[18px] text-red-900 dark:text-red-200">
-                            Esta app no está pensada para Responsables Inscriptos ni Sociedades
-                            (SRL, SAS, SA) ni liquida IVA/Ganancias. No nos hacemos responsables por
-                            su uso en esos casos.
+                        <View className="flex-row items-start gap-3 rounded-2xl bg-peligro-suave p-4" accessibilityRole="alert">
+                          <Icono nombre={icono('exclamationmark.octagon.fill', 'block')} color={Paleta.peligroTinta} tamano={22} />
+                          <Text className="flex-1 text-[15px] leading-[22px] text-peligro-tinta">
+                            Kiosco no está pensada para este régimen: no liquida IVA ni Ganancias. No nos hacemos
+                            responsables por su uso en este caso.
                           </Text>
                         </View>
                       ) : null}
@@ -444,83 +353,55 @@ export function OnboardingScreen({
                   ) : null}
 
                   {paso === 'datos' ? (
-                    <View className="flex-1 gap-3.5">
-                      <View className="gap-1">
-                        <Text className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-zinc-50">
+                    <View className="gap-5">
+                      <View className="gap-1.5">
+                        <Text className="text-[28px] font-bold leading-[34px] tracking-tight text-tinta">
                           {esMonotributista ? 'Datos de tu Monotributo' : 'Datos de tu kiosco'}
                         </Text>
-                        <Text className="text-sm leading-5 text-slate-600 dark:text-zinc-400">
+                        <Text className="text-base leading-6 text-tinta-2">
                           {esMonotributista
-                            ? 'Se guardan solo en tu teléfono (sin conexión a ARCA) para advertencias y cuidados.'
+                            ? 'Quedan solo en tu teléfono, sin conexión con ARCA.'
                             : 'Modo interno 100% offline, sin datos ante ARCA.'}
                         </Text>
                       </View>
 
-                      <View className="gap-3 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-zinc-800 dark:bg-zinc-900">
-                        <View className="gap-1">
-                          <Text className="text-xs font-semibold text-slate-800 dark:text-zinc-200">
-                            Nombre del kiosco
-                          </Text>
-                          <TextInput
-                            value={nombreKiosco}
-                            onChangeText={setNombreKiosco}
-                            placeholder="Ej. Kiosco El Mate"
-                            placeholderTextColor={placeholderColor}
-                            autoCapitalize="words"
-                            returnKeyType="done"
-                            className="min-h-[42px] rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-                          />
-                        </View>
+                      <Superficie className="gap-4 p-4">
+                        <Campo
+                          etiqueta="Nombre del kiosco"
+                          value={nombreKiosco}
+                          onChangeText={setNombreKiosco}
+                          placeholder="Ej. Kiosco El Mate"
+                          autoCapitalize="words"
+                          returnKeyType="done"
+                        />
 
                         {esMonotributista ? (
                           <>
-                            <View className="flex-row gap-2.5">
-                              <View className="flex-1 gap-1">
-                                <Text className="text-xs font-semibold text-slate-800 dark:text-zinc-200">
-                                  Titular (opcional)
-                                </Text>
-                                <TextInput
-                                  value={nombreTitular}
-                                  onChangeText={setNombreTitular}
-                                  placeholder="Juan Pérez"
-                                  placeholderTextColor={placeholderColor}
-                                  autoCapitalize="words"
-                                  returnKeyType="done"
-                                  className="min-h-[42px] rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-                                />
-                              </View>
-
-                              <View className="flex-1 gap-1">
-                                <Text className="text-xs font-semibold text-slate-800 dark:text-zinc-200">
-                                  CUIT / CUIL (opc.)
-                                </Text>
-                                <TextInput
-                                  value={cuitInput}
-                                  onChangeText={(v) => setCuitInput(formatearCuit(v))}
-                                  placeholder="20-12345678-9"
-                                  placeholderTextColor={placeholderColor}
-                                  keyboardType="number-pad"
-                                  maxLength={13}
-                                  className={`min-h-[42px] rounded-lg border bg-slate-50 px-3 text-sm text-slate-900 dark:bg-zinc-950 dark:text-zinc-100 ${
-                                    errorCuit
-                                      ? 'border-red-500 dark:border-red-500'
-                                      : 'border-slate-200 dark:border-zinc-700'
-                                  }`}
-                                />
-                              </View>
+                            <View className="flex-row gap-3">
+                              <Campo
+                                className="flex-1"
+                                etiqueta="Titular (opcional)"
+                                value={nombreTitular}
+                                onChangeText={setNombreTitular}
+                                placeholder="Juan Pérez"
+                                autoCapitalize="words"
+                                returnKeyType="done"
+                              />
+                              <Campo
+                                className="flex-1"
+                                etiqueta="CUIT (opcional)"
+                                value={cuitInput}
+                                onChangeText={(v) => setCuitInput(formatearCuit(v))}
+                                placeholder="20-12345678-9"
+                                keyboardType="number-pad"
+                                maxLength={13}
+                              />
                             </View>
+                            <TextoError mensaje={errorCuit} />
 
-                            {errorCuit ? (
-                              <Text className="text-xs font-semibold text-red-700 dark:text-red-400">
-                                {errorCuit}
-                              </Text>
-                            ) : null}
-
-                            <View className="gap-1.5">
-                              <Text className="text-xs font-semibold text-slate-800 dark:text-zinc-200">
-                                Categoría (opcional, para advertencias)
-                              </Text>
-                              <View className="flex-row flex-wrap gap-1.5">
+                            <View className="gap-2">
+                              <Text className="text-sm font-medium text-tinta-2">Categoría (opcional)</Text>
+                              <View className="flex-row flex-wrap gap-1.5" accessibilityRole="radiogroup">
                                 {CATEGORIAS_MONOTRIBUTO.map((cat) => {
                                   const activa = categoria === cat;
                                   return (
@@ -528,196 +409,92 @@ export function OnboardingScreen({
                                       key={cat}
                                       onPress={() => setCategoria(activa ? null : cat)}
                                       accessibilityRole="radio"
+                                      accessibilityLabel={`Categoría ${cat}`}
                                       accessibilityState={{ selected: activa }}
-                                      className={`min-h-[36px] min-w-[42px] items-center justify-center rounded-lg border px-2.5 active:opacity-75 ${
-                                        activa
-                                          ? 'border-emerald-700 bg-emerald-700 dark:border-emerald-400 dark:bg-emerald-400'
-                                          : 'border-slate-200 bg-slate-50 dark:border-zinc-700 dark:bg-zinc-950'
+                                      className={`h-12 w-12 items-center justify-center rounded-xl ${
+                                        activa ? 'bg-primario' : 'bg-campo active:bg-campo-presionado'
                                       }`}>
-                                      <Text
-                                        className={`text-sm font-bold ${
-                                          activa
-                                            ? 'text-white dark:text-emerald-950'
-                                            : 'text-slate-900 dark:text-zinc-100'
-                                        }`}>
+                                      <Text className={`text-base font-semibold ${activa ? 'text-white' : 'text-tinta'}`}>
                                         {cat}
                                       </Text>
                                     </Pressable>
                                   );
                                 })}
                               </View>
-
-                              {referenciaCategoria ? (
-                                <Text className="text-xs font-semibold leading-[17px] text-emerald-800 dark:text-emerald-300">
-                                  Cat. {referenciaCategoria.categoria}: tope anual orientativo{' '}
-                                  {formatearPesosARS(referenciaCategoria.topeAnualOrientativoARS)}{' '}
-                                  (~
-                                  {formatearPesosARS(
-                                    referenciaCategoria.topeAnualOrientativoARS / 12
-                                  )}
-                                  /mes).
-                                </Text>
-                              ) : (
-                                <Text className="text-xs text-slate-500 dark:text-zinc-400">
-                                  Si no la sabés ahora, podés cargarla después desde Inicio.
-                                </Text>
-                              )}
+                              <Text className="text-sm leading-5 text-tinta-2" style={NumerosTabulares}>
+                                {referenciaCategoria
+                                  ? `Tope anual orientativo ${formatearPesosARS(referenciaCategoria.topeAnualOrientativoARS)} (unos ${formatearPesosARS(referenciaCategoria.topeAnualOrientativoARS / 12)} por mes).`
+                                  : 'Si no la sabés ahora, podés cargarla después desde Inicio.'}
+                              </Text>
                             </View>
 
                             <Pressable
                               onPress={() => setMostrarCuidados(true)}
                               accessibilityRole="button"
-                              className="flex-row items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 active:opacity-80 dark:border-amber-800 dark:bg-amber-950/50">
-                              <SymbolView
-                                name={{
-                                  ios: 'exclamationmark.triangle.fill',
-                                  android: 'warning',
-                                  web: 'warning',
-                                }}
-                                tintColor={warnColor}
-                                size={16}
-                              />
-                              <Text className="flex-1 text-xs font-bold text-amber-900 dark:text-amber-300">
-                                Ver cuidados del Monotributo y tabla ARCA
-                              </Text>
+                              className="-mx-2 min-h-[48px] flex-row items-center gap-3 rounded-xl px-2 active:bg-campo">
+                              <Icono nombre={icono('exclamationmark.triangle.fill', 'warning')} color={Paleta.alertaTinta} tamano={22} />
+                              <Text className="flex-1 text-[15px] font-medium text-tinta">Cuidados del Monotributo y tabla ARCA</Text>
+                              <Icono nombre={icono('chevron.right', 'chevron_right')} color={Paleta.tinta3} tamano={20} />
                             </Pressable>
                           </>
                         ) : (
-                          <Text className="text-xs leading-[18px] text-slate-500 dark:text-zinc-400">
-                            La regularización tributaria y cualquier obligación fiscal quedan bajo
-                            tu exclusiva responsabilidad.
+                          <Text className="text-[15px] leading-[22px] text-tinta-2">
+                            La regularización tributaria y cualquier obligación fiscal quedan bajo tu exclusiva
+                            responsabilidad.
                           </Text>
                         )}
-                      </View>
+                      </Superficie>
                     </View>
                   ) : null}
 
                   {paso === 'legal' ? (
-                    <View className="flex-1 gap-3.5">
-                      <View className="gap-1">
-                        <Text className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-zinc-50">
+                    <View className="gap-5">
+                      <View className="gap-1.5">
+                        <Text className="text-[28px] font-bold leading-[34px] tracking-tight text-tinta">
                           Aviso y Términos
                         </Text>
-                        <Text className="text-sm leading-5 text-slate-600 dark:text-zinc-400">
-                          Confirmá que leíste el alcance de la app antes de continuar.
+                        <Text className="text-base leading-6 text-tinta-2">
+                          Confirmá que leíste el alcance de la app antes de seguir.
                         </Text>
                       </View>
 
-                      <View className="gap-3 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-zinc-800 dark:bg-zinc-900">
-                        <View className="rounded-lg border border-slate-200 bg-slate-100 p-3 dark:border-zinc-800 dark:bg-zinc-950">
-                          <Text className="text-xs leading-[19px] text-slate-800 dark:text-zinc-200">
-                            Esta app gratuita está pensada solo para{' '}
-                            <Text className="font-bold">kioscos monotributistas e informales</Text>.{' '}
-                            <Text className="font-bold">
-                              NO es para Responsables Inscriptos ni Sociedades (SRL, SAS, SA)
-                            </Text>{' '}
-                            ni se conecta con ARCA.{' '}
-                            <Text className="font-bold">No nos hacemos responsables</Text> por su
-                            uso fiscal o legal: asesorate siempre con un contador.
-                          </Text>
-                        </View>
+                      <Superficie className="gap-2 p-4">
+                        <Text className="pb-2 text-[15px] leading-6 text-tinta">
+                          Kiosco es gratuita y está pensada solo para{' '}
+                          <Text className="font-semibold">kioscos monotributistas e informales</Text>.{' '}
+                          <Text className="font-semibold">No es para Responsables Inscriptos ni Sociedades (SRL, SAS, SA)</Text>{' '}
+                          y no se conecta con ARCA. <Text className="font-semibold">No nos hacemos responsables</Text> por su
+                          uso fiscal o legal: asesorate siempre con un contador.
+                        </Text>
 
-                        <Pressable
-                          onPress={() => setLeyoAvisoRegimen((prev) => !prev)}
-                          accessibilityRole="checkbox"
-                          accessibilityState={{ checked: leyoAvisoRegimen }}
-                          className="flex-row items-start gap-2.5 active:opacity-75">
-                          <View
-                            className={`mt-0.5 h-5.5 w-5.5 items-center justify-center rounded-md border-[1.5px] ${
-                              leyoAvisoRegimen
-                                ? 'border-emerald-700 bg-emerald-700 dark:border-emerald-400 dark:bg-emerald-400'
-                                : 'border-slate-300 bg-slate-50 dark:border-zinc-700 dark:bg-zinc-950'
-                            }`}>
-                            {leyoAvisoRegimen ? (
-                              <SymbolView
-                                name={{ ios: 'checkmark', android: 'check', web: 'check' }}
-                                tintColor={checkColor}
-                                size={14}
-                              />
-                            ) : null}
-                          </View>
-                          <Text className="flex-1 text-xs leading-[18px] text-slate-900 dark:text-zinc-100">
-                            Leí y entendí este aviso: sé que no es para Responsables Inscriptos ni
-                            Sociedades y que no se hacen responsables.
-                          </Text>
-                        </Pressable>
+                        <Casilla marcada={leyoAvisoRegimen} onCambiar={setLeyoAvisoRegimen}>
+                          Leí el aviso: sé que no es para Responsables Inscriptos ni Sociedades.
+                        </Casilla>
+                        <Casilla marcada={aceptoTerminos} onCambiar={setAceptoTerminos}>
+                          Acepto los Términos y Condiciones (v{TERMINOS_VERSION}).
+                        </Casilla>
 
-                        <Pressable
-                          onPress={() => setAceptoTerminos((prev) => !prev)}
-                          accessibilityRole="checkbox"
-                          accessibilityState={{ checked: aceptoTerminos }}
-                          className="flex-row items-start gap-2.5 active:opacity-75">
-                          <View
-                            className={`mt-0.5 h-5.5 w-5.5 items-center justify-center rounded-md border-[1.5px] ${
-                              aceptoTerminos
-                                ? 'border-emerald-700 bg-emerald-700 dark:border-emerald-400 dark:bg-emerald-400'
-                                : 'border-slate-300 bg-slate-50 dark:border-zinc-700 dark:bg-zinc-950'
-                            }`}>
-                            {aceptoTerminos ? (
-                              <SymbolView
-                                name={{ ios: 'checkmark', android: 'check', web: 'check' }}
-                                tintColor={checkColor}
-                                size={14}
-                              />
-                            ) : null}
-                          </View>
-                          <Text className="flex-1 text-xs leading-[18px] text-slate-900 dark:text-zinc-100">
-                            Leí y acepto los Términos y Condiciones de uso (v{TERMINOS_VERSION}).
-                          </Text>
-                        </Pressable>
-
-                        <Pressable
+                        <Boton
+                          texto="Leer Términos y Condiciones"
+                          variante="texto"
+                          icono={icono('doc.text', 'description')}
                           onPress={() => setMostrarTerminos(true)}
-                          accessibilityRole="button"
-                          className="min-h-[40px] flex-row items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 active:opacity-75 dark:border-zinc-700 dark:bg-zinc-950">
-                          <SymbolView
-                            name={{
-                              ios: 'doc.text',
-                              android: 'description',
-                              web: 'description',
-                            }}
-                            tintColor={accentColor}
-                            size={16}
-                          />
-                          <Text className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                            Leer Términos y Condiciones completos
-                          </Text>
-                        </Pressable>
-                      </View>
+                          className="-mx-2 self-start px-3"
+                        />
+                      </Superficie>
 
-                      {errorGuardado ? (
-                        <Text className="text-center text-xs font-semibold text-red-700 dark:text-red-400">
-                          {errorGuardado}
-                        </Text>
-                      ) : null}
+                      <TextoError mensaje={errorGuardado} />
                     </View>
                   ) : null}
                 </ScrollView>
 
-                <View className="border-t border-slate-200 px-4 pt-2.5 pb-3 dark:border-zinc-800">
-                  <Pressable
+                <View className="px-4 pb-4 pt-2">
+                  <Boton
+                    texto={textoBotonPrincipal}
                     onPress={handleAccionPrincipal}
-                    disabled={!puedeContinuarPasoActual}
-                    accessibilityRole="button"
-                    accessibilityState={{ disabled: !puedeContinuarPasoActual }}
-                    className={`min-h-[50px] items-center justify-center rounded-xl px-4 ${
-                      puedeContinuarPasoActual
-                        ? 'bg-emerald-700 active:opacity-80 dark:bg-emerald-500'
-                        : 'bg-slate-200 dark:bg-zinc-800'
-                    }`}>
-                    {guardando ? (
-                      <ActivityIndicator color={checkColor} />
-                    ) : (
-                      <Text
-                        className={`text-base font-bold ${
-                          puedeContinuarPasoActual
-                            ? 'text-white dark:text-emerald-950'
-                            : 'text-slate-500 dark:text-zinc-500'
-                        }`}>
-                        {textoBotonPrincipal}
-                      </Text>
-                    )}
-                  </Pressable>
+                    deshabilitado={!puedeContinuarPasoActual && !guardando}
+                    cargando={guardando}
+                  />
                 </View>
               </>
             )}
@@ -732,5 +509,39 @@ export function OnboardingScreen({
         onClose={() => setMostrarCuidados(false)}
       />
     </View>
+  );
+}
+
+interface OpcionRegimenProps {
+  titulo: string;
+  descripcion?: string;
+  seleccionado: boolean;
+  noSoportado?: boolean;
+  onPress: () => void;
+}
+
+function OpcionRegimen({ titulo, descripcion, seleccionado, noSoportado = false, onPress }: OpcionRegimenProps) {
+  const anillo = seleccionado ? (noSoportado ? 'border-peligro' : 'border-primario') : 'border-transparent';
+  const fondo = noSoportado ? 'bg-transparent border-linea' : 'bg-superficie';
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ selected: seleccionado }}
+      style={noSoportado ? undefined : Sombra.suave}
+      className={`min-h-[56px] flex-row items-center gap-3.5 rounded-2xl border-2 px-4 py-3 active:opacity-80 ${fondo} ${seleccionado ? anillo : noSoportado ? 'border-linea' : 'border-transparent'}`}>
+      <View
+        className={`h-6 w-6 items-center justify-center rounded-full border-2 ${
+          seleccionado ? (noSoportado ? 'border-peligro' : 'border-primario') : 'border-contorno'
+        }`}>
+        {seleccionado ? (
+          <View className={`h-3 w-3 rounded-full ${noSoportado ? 'bg-peligro' : 'bg-primario'}`} />
+        ) : null}
+      </View>
+      <View className="flex-1 gap-0.5">
+        <Text className={`text-base font-semibold ${noSoportado ? 'text-tinta-2' : 'text-tinta'}`}>{titulo}</Text>
+        {descripcion ? <Text className="text-sm leading-5 text-tinta-2">{descripcion}</Text> : null}
+      </View>
+    </Pressable>
   );
 }

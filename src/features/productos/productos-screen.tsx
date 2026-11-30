@@ -1,23 +1,16 @@
-import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { BottomTabInset } from '@/constants/theme';
-import {
-  buscarProductoPorCodigo,
-  esStockBajo,
-  normalizarCodigoBarras,
-  useDatabase,
-  type Producto,
-} from '@/db';
-import { formatearCentavos } from '@/lib/dinero';
+import { Boton, BotonFlotante, BotonIcono, Chip, Icono, icono, Monto, Snackbar, useSnackbar } from '@/components/ui';
+import { BottomTabInset, NumerosTabulares, Paleta } from '@/constants/theme';
+import { buscarProductoPorCodigo, esStockBajo, normalizarCodigoBarras, useDatabase, type Producto } from '@/db';
+import { useAccionTrasCerrarModal } from '@/hooks/use-accion-tras-cerrar-modal';
 
 import { BarcodeScannerModal } from './barcode-scanner-modal';
 import { ProductoFormModal } from './producto-form-modal';
 import { RubrosModal } from './rubros-modal';
 import { StockModal } from './stock-modal';
-import { BotonIcono, Chip, usePaleta, useAccionTrasCerrarModal } from './ui';
 import { useCatalogo } from './use-catalogo';
 
 /** `todos`, `stock_bajo` o el id de un rubro. */
@@ -42,7 +35,6 @@ function normalizarTexto(texto: string): string {
 
 export function ProductosScreen() {
   const db = useDatabase();
-  const paleta = usePaleta();
   const { productos, rubros, cargando, error, recargar } = useCatalogo();
   const { programar, ejecutarPendiente } = useAccionTrasCerrarModal();
 
@@ -54,6 +46,7 @@ export function ProductosScreen() {
   const [stockVisible, setStockVisible] = useState(false);
   const [rubrosVisible, setRubrosVisible] = useState(false);
   const [escanerVisible, setEscanerVisible] = useState(false);
+  const { mensaje, avisar } = useSnackbar();
 
   const termino = normalizarTexto(busqueda);
   const terminoCodigo = busqueda.replace(/\s+/g, '');
@@ -94,126 +87,134 @@ export function ProductosScreen() {
     abrirFormulario(existente, existente ? null : codigo);
   };
 
-  const handleGuardado = () => {
+  const handleGuardado = (resultado: 'creado' | 'actualizado' | 'eliminado') => {
     setFormVisible(false);
+    avisar(
+      resultado === 'creado' ? 'Producto agregado' : resultado === 'actualizado' ? 'Cambios guardados' : 'Producto eliminado'
+    );
     void recargar();
   };
 
-  return (
-    <View className="flex-1 bg-slate-50 dark:bg-zinc-950">
-      <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
-        <View className="flex-1 items-center px-4 pt-3">
-          <View className="w-full max-w-[800px] flex-1 gap-3">
-            <View className="flex-row items-center justify-between gap-2">
-              <View className="flex-1 gap-0.5">
-                <Text className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-zinc-50">
-                  Productos
-                </Text>
-                <Text className="text-xs font-medium text-slate-500 dark:text-zinc-400">
-                  {productos.length} en catálogo
-                  {cantidadStockBajo > 0 ? ` · ${cantidadStockBajo} con stock bajo` : ''}
-                </Text>
-              </View>
-              <BotonIcono
-                icono={{ ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' }}
-                etiqueta="Escanear producto"
-                onPress={() => setEscanerVisible(true)}
-              />
-              <BotonIcono
-                icono={{ ios: 'plus', android: 'add', web: 'add' }}
-                etiqueta="Agregar producto"
-                texto="Nuevo"
-                variante="acento"
-                onPress={() => abrirFormulario(null)}
-              />
-            </View>
+  const resumen =
+    productos.length === 1 ? '1 producto' : `${productos.length} productos`;
 
-            <View className="min-h-[44px] flex-row items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 dark:border-zinc-800 dark:bg-zinc-900">
-              <SymbolView
-                name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }}
-                tintColor={paleta.apagado}
-                size={16}
-              />
+  return (
+    <View className="flex-1 bg-fondo">
+      <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
+        <View className="w-full max-w-[800px] flex-1 self-center">
+          <View className="flex-row items-center gap-2 px-4 pb-3 pt-2">
+            <View className="flex-1">
+              <Text className="text-[28px] font-bold leading-[34px] tracking-tight text-tinta">Productos</Text>
+              <Text className="text-[15px] text-tinta-2">
+                {resumen}
+                {cantidadStockBajo > 0 ? ` · ${cantidadStockBajo} con stock bajo` : ''}
+              </Text>
+            </View>
+            <BotonIcono
+              icono={icono('barcode.viewfinder', 'barcode_scanner')}
+              etiqueta="Escanear producto"
+              variante="tonal"
+              onPress={() => setEscanerVisible(true)}
+            />
+          </View>
+
+          <View className="px-4">
+            <View className="h-12 flex-row items-center gap-2.5 rounded-full border border-contorno bg-superficie pl-4 pr-1">
+              <Icono nombre={icono('magnifyingglass', 'search')} color={Paleta.tinta3} tamano={20} />
               <TextInput
                 value={busqueda}
                 onChangeText={setBusqueda}
                 placeholder="Buscar por nombre o código"
-                placeholderTextColor={paleta.placeholder}
+                placeholderTextColor={Paleta.tinta3}
+                selectionColor={Paleta.primario}
+                cursorColor={Paleta.primario}
+                accessibilityLabel="Buscar productos"
                 autoCorrect={false}
                 returnKeyType="search"
-                className="min-h-[42px] flex-1 text-sm text-slate-900 dark:text-zinc-100"
+                className="h-12 flex-1 text-base text-tinta"
               />
               {busqueda ? (
-                <Pressable
+                <BotonIcono
+                  icono={icono('xmark', 'close')}
+                  etiqueta="Borrar búsqueda"
+                  color={Paleta.tinta2}
                   onPress={() => setBusqueda('')}
-                  accessibilityRole="button"
-                  accessibilityLabel="Borrar búsqueda"
-                  hitSlop={8}>
-                  <SymbolView
-                    name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }}
-                    tintColor={paleta.apagado}
-                    size={16}
-                  />
-                </Pressable>
+                />
               ) : null}
             </View>
-
-            <View>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                keyboardShouldPersistTaps="handled"
-                contentContainerClassName="gap-2">
-                <Chip texto="Todos" activo={filtro === 'todos'} onPress={() => setFiltro('todos')} />
-                <Chip
-                  texto={`Stock bajo${cantidadStockBajo > 0 ? ` (${cantidadStockBajo})` : ''}`}
-                  tono="alerta"
-                  activo={filtro === 'stock_bajo'}
-                  onPress={() => setFiltro(filtro === 'stock_bajo' ? 'todos' : 'stock_bajo')}
-                />
-                {rubros.map((rubro) => (
-                  <Chip
-                    key={rubro.id}
-                    texto={rubro.nombre}
-                    activo={filtro === rubro.id}
-                    onPress={() => setFiltro(filtro === rubro.id ? 'todos' : rubro.id)}
-                  />
-                ))}
-                <Chip texto="Editar rubros" activo={false} onPress={() => setRubrosVisible(true)} />
-              </ScrollView>
-            </View>
-
-            {cargando ? (
-              <View className="flex-1 items-center justify-center">
-                <ActivityIndicator color={paleta.acento} />
-              </View>
-            ) : (
-              <FlatList
-                className="flex-1"
-                contentContainerClassName="gap-2"
-                contentContainerStyle={{ paddingBottom: BottomTabInset + 16 }}
-                data={productosFiltrados}
-                keyExtractor={(p) => String(p.id)}
-                keyboardShouldPersistTaps="handled"
-                keyboardDismissMode="on-drag"
-                ListEmptyComponent={
-                  <EstadoVacio
-                    hayProductos={productos.length > 0}
-                    error={error}
-                    onAgregar={() => abrirFormulario(null)}
-                    onEscanear={() => setEscanerVisible(true)}
-                  />
-                }
-                renderItem={({ item }) => (
-                  <FilaProducto
-                    producto={item}
-                    onPress={() => abrirFormulario(item)}
-                    onStock={() => abrirStock(item)}
-                  />
-                )}
-              />
-            )}
           </View>
+
+          <View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerClassName="gap-2 px-4 py-3">
+              <Chip texto="Todos" activo={filtro === 'todos'} onPress={() => setFiltro('todos')} />
+              <Chip
+                texto={cantidadStockBajo > 0 ? `Stock bajo · ${cantidadStockBajo}` : 'Stock bajo'}
+                tono="alerta"
+                activo={filtro === 'stock_bajo'}
+                onPress={() => setFiltro(filtro === 'stock_bajo' ? 'todos' : 'stock_bajo')}
+              />
+              {rubros.map((rubro) => (
+                <Chip
+                  key={rubro.id}
+                  texto={rubro.nombre}
+                  activo={filtro === rubro.id}
+                  onPress={() => setFiltro(filtro === rubro.id ? 'todos' : rubro.id)}
+                />
+              ))}
+              <Chip
+                texto="Rubros"
+                icono={icono('slider.horizontal.3', 'tune')}
+                activo={false}
+                onPress={() => setRubrosVisible(true)}
+              />
+            </ScrollView>
+          </View>
+
+          {cargando ? (
+            <View className="flex-1 items-center justify-center">
+              <ActivityIndicator color={Paleta.primario} />
+            </View>
+          ) : (
+            <FlatList
+              className="flex-1"
+              contentContainerClassName="px-4"
+              contentContainerStyle={{ paddingBottom: BottomTabInset + 96 }}
+              data={productosFiltrados}
+              keyExtractor={(p) => String(p.id)}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+              ListEmptyComponent={
+                <EstadoVacio
+                  hayProductos={productos.length > 0}
+                  error={error}
+                  onEscanear={() => setEscanerVisible(true)}
+                />
+              }
+              renderItem={({ item, index }) => (
+                <FilaProducto
+                  producto={item}
+                  primera={index === 0}
+                  ultima={index === productosFiltrados.length - 1}
+                  onPress={() => abrirFormulario(item)}
+                  onStock={() => abrirStock(item)}
+                />
+              )}
+            />
+          )}
+        </View>
+
+        <Snackbar mensaje={mensaje} inferior={BottomTabInset + 88} />
+        <View className="absolute right-4" style={{ bottom: BottomTabInset + 16 }}>
+          <BotonFlotante
+            icono={icono('plus', 'add')}
+            texto="Nuevo"
+            accessibilityLabel="Agregar producto"
+            onPress={() => abrirFormulario(null)}
+          />
         </View>
       </SafeAreaView>
 
@@ -261,99 +262,83 @@ export function ProductosScreen() {
 
 interface FilaProductoProps {
   producto: Producto;
+  primera: boolean;
+  ultima: boolean;
   onPress: () => void;
   onStock: () => void;
 }
 
-function FilaProducto({ producto, onPress, onStock }: FilaProductoProps) {
+function FilaProducto({ producto, primera, ultima, onPress, onStock }: FilaProductoProps) {
   const bajo = esStockBajo(producto);
   const detalle = [producto.rubroNombre ?? 'Sin rubro', producto.codigoBarras].filter(Boolean).join(' · ');
+  const esquinas = `${primera ? 'rounded-t-2xl' : 'border-t border-linea'} ${ultima ? 'rounded-b-2xl' : ''}`;
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`Editar ${producto.nombre}`}
-      className="min-h-[60px] flex-row items-center gap-3 rounded-xl border border-slate-200 bg-white py-2.5 pl-3.5 pr-2.5 active:opacity-80 dark:border-zinc-800 dark:bg-zinc-900">
-      <View className="flex-1 gap-0.5">
-        <Text numberOfLines={1} className="text-sm font-bold text-slate-900 dark:text-zinc-100">
-          {producto.nombre}
-        </Text>
-        <Text numberOfLines={1} className="text-xs text-slate-500 dark:text-zinc-400">
-          {detalle}
-        </Text>
-      </View>
-      <Text className="text-sm font-extrabold text-slate-900 dark:text-zinc-50">
-        {formatearCentavos(producto.precioVentaCentavos)}
-      </Text>
+    <View className={`min-h-[72px] flex-row items-center overflow-hidden bg-superficie ${esquinas}`}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`Editar ${producto.nombre}`}
+        className="flex-1 flex-row items-center gap-3 self-stretch py-3 pl-4 pr-2 active:bg-campo">
+        <View className="flex-1 gap-0.5">
+          <Text numberOfLines={2} className="text-base font-semibold leading-[21px] text-tinta">
+            {producto.nombre}
+          </Text>
+          <Text numberOfLines={1} className="text-sm text-tinta-2">
+            {detalle}
+          </Text>
+        </View>
+        <Monto centavos={producto.precioVentaCentavos} />
+      </Pressable>
       <Pressable
         onPress={onStock}
         accessibilityRole="button"
         accessibilityLabel={`Stock de ${producto.nombre}: ${producto.stockActual} unidades. Ajustar`}
-        hitSlop={6}
-        className={`min-h-[38px] min-w-[58px] items-center justify-center rounded-lg border px-2 active:opacity-75 ${
-          bajo
-            ? 'border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/60'
-            : 'border-slate-200 bg-slate-50 dark:border-zinc-700 dark:bg-zinc-950'
+        className={`mr-2 h-12 min-w-[64px] items-center justify-center rounded-xl px-2.5 ${
+          bajo ? 'bg-alerta-suave active:opacity-80' : 'active:bg-campo'
         }`}>
         <Text
-          className={`text-sm font-bold ${
-            bajo ? 'text-amber-800 dark:text-amber-300' : 'text-slate-800 dark:text-zinc-200'
-          }`}>
-          {producto.stockActual}
+          style={NumerosTabulares}
+          className={`text-[15px] ${bajo ? 'font-semibold text-alerta-tinta' : 'font-medium text-tinta-2'}`}>
+          {producto.stockActual} u.
         </Text>
-        <Text className="text-[10px] text-slate-500 dark:text-zinc-400">stock</Text>
       </Pressable>
-    </Pressable>
+    </View>
   );
 }
 
 interface EstadoVacioProps {
   hayProductos: boolean;
   error: string | null;
-  onAgregar: () => void;
   onEscanear: () => void;
 }
 
-function EstadoVacio({ hayProductos, error, onAgregar, onEscanear }: EstadoVacioProps) {
-  const paleta = usePaleta();
+function EstadoVacio({ hayProductos, error, onEscanear }: EstadoVacioProps) {
   if (error) {
-    return <Text className="py-8 text-center text-sm text-red-700 dark:text-red-400">{error}</Text>;
+    return <Text className="py-8 text-center text-base text-peligro-tinta">{error}</Text>;
   }
   if (hayProductos) {
     return (
-      <Text className="py-8 text-center text-sm text-slate-500 dark:text-zinc-400">
+      <Text className="py-8 text-center text-base text-tinta-2">
         Ningún producto coincide con la búsqueda o el filtro.
       </Text>
     );
   }
   return (
-    <View className="items-center gap-3 px-6 py-10">
-      <SymbolView
-        name={{ ios: 'shippingbox', android: 'inventory_2', web: 'inventory_2' }}
-        tintColor={paleta.apagado}
-        size={40}
-      />
-      <Text className="text-center text-base font-bold text-slate-900 dark:text-zinc-100">
-        Todavía no cargaste productos
-      </Text>
-      <Text className="text-center text-sm text-slate-500 dark:text-zinc-400">
-        Escaneá el código de barras de un producto o cargalo a mano con su precio y stock.
-      </Text>
-      <View className="flex-row gap-2">
-        <BotonIcono
-          icono={{ ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' }}
-          etiqueta="Escanear producto"
-          texto="Escanear"
-          onPress={onEscanear}
-        />
-        <BotonIcono
-          icono={{ ios: 'plus', android: 'add', web: 'add' }}
-          etiqueta="Agregar producto"
-          texto="Cargar a mano"
-          variante="acento"
-          onPress={onAgregar}
-        />
+    <View className="items-center gap-3 px-4 py-12">
+      <View className="mb-1 h-16 w-16 items-center justify-center rounded-full bg-primario-suave">
+        <Icono nombre={icono('shippingbox', 'inventory_2')} color={Paleta.primarioTinta} tamano={30} />
       </View>
+      <Text className="text-center text-xl font-semibold text-tinta">Cargá tu primer producto</Text>
+      <Text className="max-w-[300px] text-center text-base leading-6 text-tinta-2">
+        Escaneá su código de barras o tocá Nuevo para cargarlo a mano con precio y stock.
+      </Text>
+      <Boton
+        texto="Escanear código"
+        variante="tonal"
+        icono={icono('barcode.viewfinder', 'barcode_scanner')}
+        onPress={onEscanear}
+        className="mt-2"
+      />
     </View>
   );
 }

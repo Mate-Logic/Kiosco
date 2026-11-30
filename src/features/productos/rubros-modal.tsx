@@ -1,11 +1,10 @@
-import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Modal, Platform, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Boton, BotonIcono, Campo, EncabezadoModal, icono, TextoError } from '@/components/ui';
+import { Paleta } from '@/constants/theme';
 import { crearRubro, eliminarRubro, renombrarRubro, useDatabase, type Rubro } from '@/db';
-
-import { BotonIcono, Campo, EncabezadoModal, TextoError, usePaleta } from './ui';
 
 interface RubrosModalProps {
   visible: boolean;
@@ -16,11 +15,7 @@ interface RubrosModalProps {
 
 export function RubrosModal({ visible, rubros, onCerrar, onCambio }: RubrosModalProps) {
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      presentationStyle="pageSheet"
-      onRequestClose={onCerrar}>
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onCerrar}>
       <GestionRubros rubros={rubros} onCerrar={onCerrar} onCambio={onCambio} />
     </Modal>
   );
@@ -68,17 +63,11 @@ function GestionRubros({ rubros, onCerrar, onCambio }: Omit<RubrosModalProps, 'v
   };
 
   return (
-    <View className="flex-1 bg-slate-50 dark:bg-zinc-950">
+    <View className="flex-1 bg-superficie">
       <SafeAreaView style={{ flex: 1 }}>
-        <EncabezadoModal
-          titulo="Rubros"
-          subtitulo="Agrupan los productos para filtrarlos rápido"
-          onCerrar={onCerrar}
-        />
-        <KeyboardAvoidingView
-          className="flex-1"
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <View className="gap-2 p-4">
+        <EncabezadoModal titulo="Rubros" subtitulo="Agrupan los productos para filtrarlos rápido" onCerrar={onCerrar} />
+        <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <View className="gap-2 px-4 pb-3">
             <Campo
               etiqueta="Nuevo rubro"
               value={nuevo}
@@ -87,33 +76,24 @@ function GestionRubros({ rubros, onCerrar, onCambio }: Omit<RubrosModalProps, 'v
               maxLength={40}
               returnKeyType="done"
               onSubmitEditing={() => void handleAgregar()}
-              accesorio={
-                <BotonIcono
-                  icono={{ ios: 'plus', android: 'add', web: 'add' }}
-                  etiqueta="Agregar rubro"
-                  texto="Agregar"
-                  variante="acento"
-                  onPress={() => void handleAgregar()}
-                />
-              }
+              accesorio={<Boton texto="Agregar" variante="tonal" onPress={() => void handleAgregar()} />}
             />
             <TextoError mensaje={error} />
           </View>
 
           <FlatList
             className="flex-1"
-            contentContainerClassName="gap-1.5 px-4 pb-6"
+            contentContainerClassName="px-4 pb-6"
             data={rubros}
             keyExtractor={(r) => String(r.id)}
             keyboardShouldPersistTaps="handled"
             ListEmptyComponent={
-              <Text className="py-4 text-center text-sm text-slate-500 dark:text-zinc-400">
-                No hay rubros. Agregá el primero arriba.
-              </Text>
+              <Text className="py-4 text-[15px] text-tinta-2">No hay rubros. Agregá el primero arriba.</Text>
             }
-            renderItem={({ item }) => (
+            renderItem={({ item, index }) => (
               <FilaRubro
                 rubro={item}
+                primera={index === 0}
                 editando={editandoId === item.id}
                 nombreEditado={nombreEditado}
                 confirmandoBorrado={confirmarBorrarId === item.id}
@@ -136,6 +116,7 @@ function GestionRubros({ rubros, onCerrar, onCambio }: Omit<RubrosModalProps, 'v
 
 interface FilaRubroProps {
   rubro: Rubro;
+  primera: boolean;
   editando: boolean;
   nombreEditado: string;
   confirmandoBorrado: boolean;
@@ -147,6 +128,7 @@ interface FilaRubroProps {
 
 function FilaRubro({
   rubro,
+  primera,
   editando,
   nombreEditado,
   confirmandoBorrado,
@@ -155,9 +137,8 @@ function FilaRubro({
   onGuardar,
   onBorrar,
 }: FilaRubroProps) {
-  const paleta = usePaleta();
   return (
-    <View className="min-h-[52px] flex-row items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 dark:border-zinc-800 dark:bg-zinc-900">
+    <View className={`min-h-[64px] flex-row items-center gap-1 py-2 ${primera ? '' : 'border-t border-linea'}`}>
       {editando ? (
         <TextInput
           value={nombreEditado}
@@ -166,53 +147,39 @@ function FilaRubro({
           maxLength={40}
           returnKeyType="done"
           onSubmitEditing={onGuardar}
-          placeholderTextColor={paleta.placeholder}
-          className="min-h-[38px] flex-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-sm text-slate-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+          accessibilityLabel={`Nuevo nombre para ${rubro.nombre}`}
+          selectionColor={Paleta.primario}
+          cursorColor={Paleta.primario}
+          className="mr-2 min-h-[48px] flex-1 rounded-xl border-2 border-primario bg-campo px-3.5 text-base text-tinta"
         />
       ) : (
         <View className="flex-1 gap-0.5">
-          <Text className="text-sm font-semibold text-slate-900 dark:text-zinc-100">{rubro.nombre}</Text>
-          <Text className="text-xs text-slate-500 dark:text-zinc-400">
+          <Text className="text-base font-medium text-tinta">{rubro.nombre}</Text>
+          <Text className={`text-sm ${confirmandoBorrado ? 'font-medium text-peligro-tinta' : 'text-tinta-2'}`}>
             {confirmandoBorrado
               ? rubro.cantidadProductos > 0
                 ? `Tocá de nuevo: ${rubro.cantidadProductos} producto(s) quedan sin rubro`
                 : 'Tocá de nuevo para borrar'
-              : `${rubro.cantidadProductos} producto(s)`}
+              : rubro.cantidadProductos === 1
+                ? '1 producto'
+                : `${rubro.cantidadProductos} productos`}
           </Text>
         </View>
       )}
 
-      <Pressable
+      <BotonIcono
+        icono={editando ? icono('checkmark', 'check') : icono('pencil', 'edit')}
+        etiqueta={editando ? 'Guardar nombre del rubro' : `Renombrar ${rubro.nombre}`}
+        color={editando ? Paleta.primario : Paleta.tinta2}
         onPress={editando ? onGuardar : onEditar}
-        accessibilityRole="button"
-        accessibilityLabel={editando ? 'Guardar nombre del rubro' : `Renombrar ${rubro.nombre}`}
-        hitSlop={6}
-        className="h-9 w-9 items-center justify-center rounded-lg active:opacity-75">
-        <SymbolView
-          name={
-            editando
-              ? { ios: 'checkmark', android: 'check', web: 'check' }
-              : { ios: 'pencil', android: 'edit', web: 'edit' }
-          }
-          tintColor={editando ? paleta.acento : paleta.apagado}
-          size={17}
-        />
-      </Pressable>
+      />
       {!editando ? (
-        <Pressable
+        <BotonIcono
+          icono={icono('trash', 'delete')}
+          etiqueta={`Borrar ${rubro.nombre}`}
+          color={confirmandoBorrado ? Paleta.peligro : Paleta.tinta2}
           onPress={onBorrar}
-          accessibilityRole="button"
-          accessibilityLabel={`Borrar ${rubro.nombre}`}
-          hitSlop={6}
-          className={`h-9 w-9 items-center justify-center rounded-lg active:opacity-75 ${
-            confirmandoBorrado ? 'bg-red-100 dark:bg-red-950' : ''
-          }`}>
-          <SymbolView
-            name={{ ios: 'trash', android: 'delete', web: 'delete' }}
-            tintColor={confirmandoBorrado ? paleta.peligro : paleta.apagado}
-            size={17}
-          />
-        </Pressable>
+        />
       ) : null}
     </View>
   );
