@@ -1,5 +1,18 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+/** Rubros sugeridos que se crean al instalar el catálogo; el usuario puede renombrarlos o borrarlos. */
+export const RUBROS_INICIALES: readonly string[] = [
+  'Golosinas',
+  'Bebidas',
+  'Cigarrillos',
+  'Snacks',
+  'Almacén',
+  'Lácteos',
+  'Limpieza',
+  'Librería',
+  'Varios',
+];
+
 export interface DatabaseMigration {
   version: number;
   name: string;
@@ -35,6 +48,62 @@ export const MIGRATIONS: readonly DatabaseMigration[] = [
           actualizado_en TEXT NOT NULL
         );
       `);
+    },
+  },
+  {
+    version: 2,
+    name: '002_catalogo_productos',
+    up: async (db) => {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS rubros (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          nombre TEXT NOT NULL COLLATE NOCASE UNIQUE CHECK (length(trim(nombre)) > 0),
+          orden INTEGER NOT NULL DEFAULT 0,
+          creado_en TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS productos (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          nombre TEXT NOT NULL CHECK (length(trim(nombre)) > 0),
+          codigo_barras TEXT,
+          rubro_id INTEGER REFERENCES rubros (id) ON DELETE SET NULL,
+          precio_costo_centavos INTEGER NOT NULL DEFAULT 0 CHECK (precio_costo_centavos >= 0),
+          precio_venta_centavos INTEGER NOT NULL CHECK (precio_venta_centavos >= 0),
+          stock_actual INTEGER NOT NULL DEFAULT 0,
+          stock_minimo INTEGER NOT NULL DEFAULT 0 CHECK (stock_minimo >= 0),
+          activo INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0, 1)),
+          creado_en TEXT NOT NULL,
+          actualizado_en TEXT NOT NULL
+        );
+
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_productos_codigo_activo
+          ON productos (codigo_barras)
+          WHERE codigo_barras IS NOT NULL AND activo = 1;
+        CREATE INDEX IF NOT EXISTS idx_productos_rubro ON productos (rubro_id);
+
+        CREATE TABLE IF NOT EXISTS stock_movimientos (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          producto_id INTEGER NOT NULL REFERENCES productos (id) ON DELETE CASCADE,
+          tipo TEXT NOT NULL CHECK (tipo IN ('inicial', 'ingreso', 'merma', 'ajuste', 'venta')),
+          cantidad INTEGER NOT NULL CHECK (cantidad <> 0),
+          stock_resultante INTEGER NOT NULL,
+          nota TEXT,
+          creado_en TEXT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_stock_movimientos_producto
+          ON stock_movimientos (producto_id, creado_en DESC);
+      `);
+
+      const ahora = new Date().toISOString();
+      for (const [orden, nombre] of RUBROS_INICIALES.entries()) {
+        await db.runAsync(
+          'INSERT OR IGNORE INTO rubros (nombre, orden, creado_en) VALUES (?, ?, ?)',
+          nombre,
+          orden,
+          ahora
+        );
+      }
     },
   },
 ];
