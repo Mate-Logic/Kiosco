@@ -20,7 +20,31 @@ export {
   initializeDatabase,
   LATEST_SCHEMA_VERSION,
   MIGRATIONS,
+  RUBROS_INICIALES,
   type DatabaseMigration,
 } from './migrations';
 export { esPinValido, generarHashPin, PIN_LENGTH, verificarPin } from './pin';
+export {
+  actualizarProducto,
+  archivarProducto,
+  buscarProductoPorCodigo,
+  crearProducto,
+  crearRubro,
+  eliminarRubro,
+  esStockBajo,
+  ETIQUETAS_MOVIMIENTO_STOCK,
+  listarMovimientosStock,
+  listarProductos,
+  listarRubros,
+  normalizarCodigoBarras,
+  obtenerProducto,
+  registrarMovimientoStock,
+  renombrarRubro,
+  type GuardarProductoInput,
+  type MovimientoStock,
+  type Producto,
+  type RegistrarMovimientoInput,
+  type Rubro,
+  type TipoMovimientoStock,
+} from './productos';
 export { DatabaseProvider } from './provider';

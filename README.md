@@ -40,11 +40,16 @@
   3. Aviso de alcance, exención de responsabilidad, modal offline de Términos y Condiciones y doble confirmación obligatoria.
   4. Creación y confirmación de **PIN de 4 dígitos** guardado con *salt* aleatorio y hash SHA-256 (`expo-crypto`).
 - **Ingreso protegido por PIN:** pantalla dedicada con teclado numérico táctil para abrir la app y botón de bloqueo rápido desde Inicio.
+- **Catálogo de productos (pestaña Productos):**
+  - Alta, edición y baja de productos con nombre, código de barras, rubro, precio de costo y de venta (guardados en centavos) y margen calculado al instante.
+  - **Escaneo de códigos de barras con la cámara** (`expo-camera`: EAN-13/8, UPC-A/E, Code 128/39, ITF-14) para cargar productos nuevos o encontrar uno existente.
+  - **Rubros editables** (Golosinas, Bebidas, Cigarrillos, Almacén…) con filtro rápido por chips, más búsqueda por nombre o código.
+  - **Control de stock con historial:** ingresos de mercadería, mermas y ajustes por conteo quedan registrados en `stock_movimientos`, con aviso de stock bajo según un mínimo por producto.
 - **Diseño mobile-first con NativeWind v5 + Tailwind CSS v4:** soporte automático de modo claro y oscuro, pensado para operar con una mano en Android.
 
 ### Próximos módulos planificados
 
-- [ ] Catálogo de productos, precios de costo/venta y control de stock
+- [x] Catálogo de productos, precios de costo/venta y control de stock
 - [ ] Pantalla de venta rápida con cálculo de vuelto y medios de pago (efectivo, QR/transferencia, tarjeta)
 - [ ] Apertura y cierre de caja diaria
 - [ ] Registro de fiados / cuentas corrientes de clientes
@@ -60,6 +65,7 @@
 | Lenguaje y runtime | TypeScript 6 · [Bun](https://bun.sh) |
 | Estilos | [NativeWind v5](https://www.nativewind.dev) · Tailwind CSS v4 |
 | Persistencia y seguridad | `expo-sqlite` · `expo-crypto` |
+| Hardware | `expo-camera` (escaneo de códigos de barras) |
 | Calidad y CI/CD | ESLint (`eslint-config-expo`) · GitHub Actions (APK Android + Releases por tag) |
 
 ---
