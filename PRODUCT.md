@@ -23,7 +23,7 @@ Pensada exclusivamente para kioscos monotributistas e informales: no factura, no
 - Mostrador con mucha luz ambiente (natural o tubos), uso apurado y frecuentemente con una sola mano.
 - Teléfonos Android de gama media o baja, pantallas chicas.
 - Usuarios de todas las edades, a veces sin anteojos.
-- Flujos actuales: primer ingreso guiado (régimen, datos del kiosco, aviso legal, PIN), desbloqueo con PIN, inicio con perfil del kiosco, catálogo de productos con escaneo de códigos de barras, rubros y movimientos de stock.
+- Flujos actuales: primer ingreso guiado (régimen, datos del kiosco, aviso legal, PIN), desbloqueo con PIN, inicio con perfil del kiosco, catálogo de productos con escaneo de códigos de barras, categorías de productos y movimientos de stock.
 
 ## Capabilities and Constraints
 

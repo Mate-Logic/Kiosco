@@ -19,7 +19,7 @@ OWN-WORLD: Fondo gris azulado muy claro (#F4F5F9), superficies blancas planas co
 
 STORY: El dueño abre la app, ve su kiosco o su catálogo de inmediato, entiende el precio y el stock de un vistazo y actúa con el pulgar (FAB, chips, filas grandes).
 
-FIRST VIEWPORT: Productos: título 28 bold con conteo, botón de escaneo tonal arriba a la derecha, búsqueda en píldora, chips de rubro, lista blanca con divisores; precio en cifra tabular de 18 bold con "$" atenuado (firma: precio de góndola); FAB extendido índigo "Nuevo" abajo a la derecha sobre la barra de navegación.
+FIRST VIEWPORT: Productos: título 28 bold con conteo, botón de escaneo tonal arriba a la derecha, búsqueda en píldora, chips de categoría, lista blanca con divisores; precio en cifra tabular de 18 bold con "$" atenuado (firma: precio de góndola); FAB extendido índigo "Nuevo" abajo a la derecha sobre la barra de navegación.
 
 FORM: Dirección fijada por el usuario. seed: none (pinned) — "Clean UI — estética general. Light Theme — diseño pensado para fondos claros. Minimalist UI — pocos elementos y sin ruido visual. Soft UI — sombras y relieves suaves (opcional, no necesariamente neumorphism). Flat Design — componentes sin efectos tridimensionales." + acento "Azul índigo".
 

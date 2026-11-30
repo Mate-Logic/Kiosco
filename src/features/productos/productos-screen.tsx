@@ -9,11 +9,11 @@ import { useAccionTrasCerrarModal } from '@/hooks/use-accion-tras-cerrar-modal';
 
 import { BarcodeScannerModal } from './barcode-scanner-modal';
 import { ProductoFormModal } from './producto-form-modal';
-import { RubrosModal } from './rubros-modal';
+import { CategoriasModal } from './categorias-modal';
 import { StockModal } from './stock-modal';
 import { useCatalogo } from './use-catalogo';
 
-/** `todos`, `stock_bajo` o el id de un rubro. */
+/** `todos`, `stock_bajo` o el id de un categoria. */
 type FiltroCatalogo = 'todos' | 'stock_bajo' | number;
 
 interface EstadoFormulario {
@@ -35,7 +35,7 @@ function normalizarTexto(texto: string): string {
 
 export function ProductosScreen() {
   const db = useDatabase();
-  const { productos, rubros, cargando, error, recargar } = useCatalogo();
+  const { productos, categorias, cargando, error, recargar } = useCatalogo();
   const { programar, ejecutarPendiente } = useAccionTrasCerrarModal();
 
   const [busqueda, setBusqueda] = useState('');
@@ -44,7 +44,7 @@ export function ProductosScreen() {
   const [formVisible, setFormVisible] = useState(false);
   const [productoStock, setProductoStock] = useState<Producto | null>(null);
   const [stockVisible, setStockVisible] = useState(false);
-  const [rubrosVisible, setRubrosVisible] = useState(false);
+  const [categoriasVisible, setCategoriasVisible] = useState(false);
   const [escanerVisible, setEscanerVisible] = useState(false);
   const { mensaje, avisar } = useSnackbar();
 
@@ -54,7 +54,7 @@ export function ProductosScreen() {
     if (filtro === 'stock_bajo' && !esStockBajo(producto)) {
       return false;
     }
-    if (typeof filtro === 'number' && producto.rubroId !== filtro) {
+    if (typeof filtro === 'number' && producto.categoriaId !== filtro) {
       return false;
     }
     if (!termino) {
@@ -157,19 +157,19 @@ export function ProductosScreen() {
                 activo={filtro === 'stock_bajo'}
                 onPress={() => setFiltro(filtro === 'stock_bajo' ? 'todos' : 'stock_bajo')}
               />
-              {rubros.map((rubro) => (
+              {categorias.map((categoria) => (
                 <Chip
-                  key={rubro.id}
-                  texto={rubro.nombre}
-                  activo={filtro === rubro.id}
-                  onPress={() => setFiltro(filtro === rubro.id ? 'todos' : rubro.id)}
+                  key={categoria.id}
+                  texto={categoria.nombre}
+                  activo={filtro === categoria.id}
+                  onPress={() => setFiltro(filtro === categoria.id ? 'todos' : categoria.id)}
                 />
               ))}
               <Chip
-                texto="Rubros"
+                texto="Categorías"
                 icono={icono('slider.horizontal.3', 'tune')}
                 activo={false}
-                onPress={() => setRubrosVisible(true)}
+                onPress={() => setCategoriasVisible(true)}
               />
             </ScrollView>
           </View>
@@ -222,7 +222,7 @@ export function ProductosScreen() {
         visible={formVisible}
         producto={formulario.producto}
         codigoInicial={formulario.codigoInicial}
-        rubros={rubros}
+        categorias={categorias}
         onCerrar={() => setFormVisible(false)}
         onGuardado={handleGuardado}
         onAjustarStock={(producto) => {
@@ -239,10 +239,10 @@ export function ProductosScreen() {
         onGuardado={() => void recargar()}
       />
 
-      <RubrosModal
-        visible={rubrosVisible}
-        rubros={rubros}
-        onCerrar={() => setRubrosVisible(false)}
+      <CategoriasModal
+        visible={categoriasVisible}
+        categorias={categorias}
+        onCerrar={() => setCategoriasVisible(false)}
         onCambio={recargar}
       />
 
@@ -270,7 +270,7 @@ interface FilaProductoProps {
 
 function FilaProducto({ producto, primera, ultima, onPress, onStock }: FilaProductoProps) {
   const bajo = esStockBajo(producto);
-  const detalle = [producto.rubroNombre ?? 'Sin rubro', producto.codigoBarras].filter(Boolean).join(' · ');
+  const detalle = [producto.categoriaNombre ?? 'Sin categoría', producto.codigoBarras].filter(Boolean).join(' · ');
   const esquinas = `${primera ? 'rounded-t-2xl' : 'border-t border-linea'} ${ultima ? 'rounded-b-2xl' : ''}`;
   return (
     <View className={`min-h-[72px] flex-row items-center overflow-hidden bg-superficie ${esquinas}`}>

@@ -10,7 +10,7 @@ import {
   crearProducto,
   useDatabase,
   type Producto,
-  type Rubro,
+  type Categoria,
 } from '@/db';
 import {
   calcularMargenPorcentaje,
@@ -26,7 +26,7 @@ interface ProductoFormModalProps {
   /** `null` para crear un producto nuevo. */
   producto: Producto | null;
   codigoInicial?: string | null;
-  rubros: Rubro[];
+  categorias: Categoria[];
   onCerrar: () => void;
   onGuardado: (resultado: 'creado' | 'actualizado' | 'eliminado') => void;
   onAjustarStock: (producto: Producto) => void;
@@ -51,7 +51,7 @@ type FormularioProps = Omit<ProductoFormModalProps, 'visible' | 'onDismiss'>;
 function FormularioProducto({
   producto,
   codigoInicial,
-  rubros,
+  categorias,
   onCerrar,
   onGuardado,
   onAjustarStock,
@@ -61,7 +61,7 @@ function FormularioProducto({
 
   const [nombre, setNombre] = useState(producto?.nombre ?? '');
   const [codigo, setCodigo] = useState(producto?.codigoBarras ?? codigoInicial ?? '');
-  const [rubroId, setRubroId] = useState<number | null>(producto?.rubroId ?? null);
+  const [categoriaId, setCategoriaId] = useState<number | null>(producto?.categoriaId ?? null);
   const [costoTexto, setCostoTexto] = useState(
     producto && producto.precioCostoCentavos > 0
       ? centavosATextoEditable(producto.precioCostoCentavos)
@@ -107,7 +107,7 @@ function FormularioProducto({
     const datos = {
       nombre,
       codigoBarras: codigo,
-      rubroId,
+      categoriaId,
       precioCostoCentavos: costo,
       precioVentaCentavos: venta,
       stockMinimo,
@@ -186,20 +186,20 @@ function FormularioProducto({
             />
 
             <View className="gap-1.5">
-              <Text className="text-sm font-medium text-tinta-2">Rubro</Text>
+              <Text className="text-sm font-medium text-tinta-2">Categoría</Text>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
                 className="-mx-4"
                 contentContainerClassName="gap-2 px-4 py-1">
-                <Chip texto="Sin rubro" activo={rubroId === null} onPress={() => setRubroId(null)} />
-                {rubros.map((rubro) => (
+                <Chip texto="Sin categoría" activo={categoriaId === null} onPress={() => setCategoriaId(null)} />
+                {categorias.map((categoria) => (
                   <Chip
-                    key={rubro.id}
-                    texto={rubro.nombre}
-                    activo={rubroId === rubro.id}
-                    onPress={() => setRubroId(rubro.id)}
+                    key={categoria.id}
+                    texto={categoria.nombre}
+                    activo={categoriaId === categoria.id}
+                    onPress={() => setCategoriaId(categoria.id)}
                   />
                 ))}
               </ScrollView>

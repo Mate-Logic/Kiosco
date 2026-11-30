@@ -4,24 +4,24 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Boton, BotonIcono, Campo, EncabezadoModal, icono, TextoError } from '@/components/ui';
 import { Paleta } from '@/constants/theme';
-import { crearRubro, eliminarRubro, renombrarRubro, useDatabase, type Rubro } from '@/db';
+import { crearCategoria, eliminarCategoria, renombrarCategoria, useDatabase, type Categoria } from '@/db';
 
-interface RubrosModalProps {
+interface CategoriasModalProps {
   visible: boolean;
-  rubros: Rubro[];
+  categorias: Categoria[];
   onCerrar: () => void;
   onCambio: () => Promise<void>;
 }
 
-export function RubrosModal({ visible, rubros, onCerrar, onCambio }: RubrosModalProps) {
+export function CategoriasModal({ visible, categorias, onCerrar, onCambio }: CategoriasModalProps) {
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onCerrar}>
-      <GestionRubros rubros={rubros} onCerrar={onCerrar} onCambio={onCambio} />
+      <GestionCategorias categorias={categorias} onCerrar={onCerrar} onCambio={onCambio} />
     </Modal>
   );
 }
 
-function GestionRubros({ rubros, onCerrar, onCambio }: Omit<RubrosModalProps, 'visible'>) {
+function GestionCategorias({ categorias, onCerrar, onCambio }: Omit<CategoriasModalProps, 'visible'>) {
   const db = useDatabase();
   const [nuevo, setNuevo] = useState('');
   const [editandoId, setEditandoId] = useState<number | null>(null);
@@ -36,19 +36,19 @@ function GestionRubros({ rubros, onCerrar, onCambio }: Omit<RubrosModalProps, 'v
       await onCambio();
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo guardar el rubro.');
+      setError(err instanceof Error ? err.message : 'No se pudo guardar la categoría.');
       return false;
     }
   };
 
   const handleAgregar = async () => {
-    if (await ejecutar(() => crearRubro(db, nuevo))) {
+    if (await ejecutar(() => crearCategoria(db, nuevo))) {
       setNuevo('');
     }
   };
 
   const handleRenombrar = async (id: number) => {
-    if (await ejecutar(() => renombrarRubro(db, id, nombreEditado))) {
+    if (await ejecutar(() => renombrarCategoria(db, id, nombreEditado))) {
       setEditandoId(null);
     }
   };
@@ -59,17 +59,17 @@ function GestionRubros({ rubros, onCerrar, onCambio }: Omit<RubrosModalProps, 'v
       return;
     }
     setConfirmarBorrarId(null);
-    await ejecutar(() => eliminarRubro(db, id));
+    await ejecutar(() => eliminarCategoria(db, id));
   };
 
   return (
     <View className="flex-1 bg-superficie">
       <SafeAreaView style={{ flex: 1 }}>
-        <EncabezadoModal titulo="Rubros" subtitulo="Agrupan los productos para filtrarlos rápido" onCerrar={onCerrar} />
+        <EncabezadoModal titulo="Categorías" subtitulo="Agrupan los productos para filtrarlos rápido" onCerrar={onCerrar} />
         <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View className="gap-2 px-4 pb-3">
             <Campo
-              etiqueta="Nuevo rubro"
+              etiqueta="Nueva categoría"
               value={nuevo}
               onChangeText={setNuevo}
               placeholder="Ej. Helados"
@@ -84,15 +84,15 @@ function GestionRubros({ rubros, onCerrar, onCambio }: Omit<RubrosModalProps, 'v
           <FlatList
             className="flex-1"
             contentContainerClassName="px-4 pb-6"
-            data={rubros}
+            data={categorias}
             keyExtractor={(r) => String(r.id)}
             keyboardShouldPersistTaps="handled"
             ListEmptyComponent={
-              <Text className="py-4 text-[15px] text-tinta-2">No hay rubros. Agregá el primero arriba.</Text>
+              <Text className="py-4 text-[15px] text-tinta-2">No hay categorías. Agregá la primera arriba.</Text>
             }
             renderItem={({ item, index }) => (
-              <FilaRubro
-                rubro={item}
+              <FilaCategoria
+                categoria={item}
                 primera={index === 0}
                 editando={editandoId === item.id}
                 nombreEditado={nombreEditado}
@@ -114,8 +114,8 @@ function GestionRubros({ rubros, onCerrar, onCambio }: Omit<RubrosModalProps, 'v
   );
 }
 
-interface FilaRubroProps {
-  rubro: Rubro;
+interface FilaCategoriaProps {
+  categoria: Categoria;
   primera: boolean;
   editando: boolean;
   nombreEditado: string;
@@ -126,8 +126,8 @@ interface FilaRubroProps {
   onBorrar: () => void;
 }
 
-function FilaRubro({
-  rubro,
+function FilaCategoria({
+  categoria,
   primera,
   editando,
   nombreEditado,
@@ -136,7 +136,7 @@ function FilaRubro({
   onEditar,
   onGuardar,
   onBorrar,
-}: FilaRubroProps) {
+}: FilaCategoriaProps) {
   return (
     <View className={`min-h-[64px] flex-row items-center gap-1 py-2 ${primera ? '' : 'border-t border-linea'}`}>
       {editando ? (
@@ -147,36 +147,36 @@ function FilaRubro({
           maxLength={40}
           returnKeyType="done"
           onSubmitEditing={onGuardar}
-          accessibilityLabel={`Nuevo nombre para ${rubro.nombre}`}
+          accessibilityLabel={`Nuevo nombre para ${categoria.nombre}`}
           selectionColor={Paleta.primario}
           cursorColor={Paleta.primario}
           className="mr-2 min-h-[48px] flex-1 rounded-xl border-2 border-primario bg-campo px-3.5 text-base text-tinta"
         />
       ) : (
         <View className="flex-1 gap-0.5">
-          <Text className="text-base font-medium text-tinta">{rubro.nombre}</Text>
+          <Text className="text-base font-medium text-tinta">{categoria.nombre}</Text>
           <Text className={`text-sm ${confirmandoBorrado ? 'font-medium text-peligro-tinta' : 'text-tinta-2'}`}>
             {confirmandoBorrado
-              ? rubro.cantidadProductos > 0
-                ? `Tocá de nuevo: ${rubro.cantidadProductos} producto(s) quedan sin rubro`
+              ? categoria.cantidadProductos > 0
+                ? `Tocá de nuevo: ${categoria.cantidadProductos} producto(s) quedan sin categoría`
                 : 'Tocá de nuevo para borrar'
-              : rubro.cantidadProductos === 1
+              : categoria.cantidadProductos === 1
                 ? '1 producto'
-                : `${rubro.cantidadProductos} productos`}
+                : `${categoria.cantidadProductos} productos`}
           </Text>
         </View>
       )}
 
       <BotonIcono
         icono={editando ? icono('checkmark', 'check') : icono('pencil', 'edit')}
-        etiqueta={editando ? 'Guardar nombre del rubro' : `Renombrar ${rubro.nombre}`}
+        etiqueta={editando ? 'Guardar nombre de la categoría' : `Renombrar ${categoria.nombre}`}
         color={editando ? Paleta.primario : Paleta.tinta2}
         onPress={editando ? onGuardar : onEditar}
       />
       {!editando ? (
         <BotonIcono
           icono={icono('trash', 'delete')}
-          etiqueta={`Borrar ${rubro.nombre}`}
+          etiqueta={`Borrar ${categoria.nombre}`}
           color={confirmandoBorrado ? Paleta.peligro : Paleta.tinta2}
           onPress={onBorrar}
         />

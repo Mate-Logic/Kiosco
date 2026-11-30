@@ -319,7 +319,7 @@ Material 3 plano: firme, sin elevación, con estado presionado tonal.
 ### Filas (FilaDato, FilaAccion, fila de producto)
 - **FilaDato:** etiqueta 15 en tinta secundaria a la izquierda, valor 15/600 en tinta a la derecha, alto 52.
 - **FilaAccion:** ícono de 22, texto 16/500, chevron en tinta terciaria, alto 56, presionado con relleno de campo.
-- **Fila de producto:** nombre 16/600 (hasta dos líneas) y detalle 14 (rubro · código) a la izquierda, precio de góndola a la derecha y celda de stock tocable de 48×64 al borde. La celda solo se tiñe de ámbar cuando el stock es bajo.
+- **Fila de producto:** nombre 16/600 (hasta dos líneas) y detalle 14 (categoría · código) a la izquierda, precio de góndola a la derecha y celda de stock tocable de 48×64 al borde. La celda solo se tiñe de ámbar cuando el stock es bajo.
 
 ### Casilla
 - Cuadro de 24 con esquinas de 6: vacío con contorno de 2 px sobre blanco, marcado en índigo con check blanco. Toda la fila (48 dp mínimo) es tocable; texto 15/22.
