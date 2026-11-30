@@ -11,7 +11,7 @@ interface CampoProps extends TextInputProps {
   ayuda?: string | null;
 }
 
-/** Campo relleno (filled) sin contorno; el foco se marca con un borde índigo. */
+/** Campo relleno (filled) sin contorno; el foco se marca con un borde azul. */
 export function Campo({
   etiqueta,
   prefijo,

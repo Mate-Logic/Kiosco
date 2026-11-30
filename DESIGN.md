@@ -12,11 +12,11 @@ colors:
   tinta: "#0F172A"
   tinta-2: "#475569"
   tinta-3: "#5F6B7E"
-  primario: "#4F46E5"
-  primario-presionado: "#4338CA"
-  primario-suave: "#EEF0FF"
-  primario-suave-presionado: "#E0E3FF"
-  primario-tinta: "#3730A3"
+  primario: "#1E4E8C"
+  primario-presionado: "#173F75"
+  primario-suave: "#E8EEF7"
+  primario-suave-presionado: "#D9E3F1"
+  primario-tinta: "#163A6A"
   sobre-primario: "#FFFFFF"
   alerta-suave: "#FFF4DB"
   alerta-tinta: "#92400E"
@@ -190,7 +190,7 @@ components:
 
 **Creative North Star: "La etiqueta de góndola"**
 
-Kiosco es una herramienta de mostrador: tinta oscura sobre blanco, índigo solo donde hay acción o selección. Se usa apurado, con una mano y bajo luz fuerte, en teléfonos Android de gama media o baja. Por eso el sistema es claro, plano y legible antes que decorativo: superficies blancas apoyadas sobre un fondo gris azulado muy claro, una sola sombra suave y difusa, controles grandes y cifras que se leen de un vistazo.
+Kiosco es una herramienta de mostrador: tinta oscura sobre blanco, azul solo donde hay acción o selección. Se usa apurado, con una mano y bajo luz fuerte, en teléfonos Android de gama media o baja. Por eso el sistema es claro, plano y legible antes que decorativo: superficies blancas apoyadas sobre un fondo gris azulado muy claro, una sola sombra suave y difusa, controles grandes y cifras que se leen de un vistazo.
 
 Las cinco pautas visuales del dueño del producto son vinculantes y definen este mundo: **Clean UI** (estética general ordenada), **Light Theme** (solo tema claro, no existe modo oscuro), **Minimalist UI** (pocos elementos, sin ruido visual), **Soft UI** (sombras y relieves suaves, nunca neumorphism) y **Flat Design** (componentes sin efectos tridimensionales). La plataforma es Android: navegación y controles siguen Material 3 en su versión plana (botón relleno, tonal y de texto; FAB extendido; campos rellenos; chips de filtro; snackbar sobre superficie inversa).
 
@@ -198,7 +198,7 @@ El mundo rechaza la pila de tarjetas con borde, los badges de colores en cada fi
 
 **Key Characteristics:**
 - Solo tema claro: fondo #F4F5F9, superficies blancas, tinta #0F172A.
-- Un único acento, índigo, reservado para acción primaria, foco y selección.
+- Un único acento, azul, reservado para acción primaria, foco y selección.
 - Superficies planas sin borde y con una sola sombra suave; controles rellenos sin contorno.
 - Tipografía del sistema (Roboto) con escala 28 / 20 / 16 / 15 / 14 / 13; nada por debajo de 13 sp.
 - Objetivos táctiles de 48 dp como mínimo; botones de 52 dp.
@@ -206,12 +206,12 @@ El mundo rechaza la pila de tarjetas con borde, los badges de colores en cada fi
 
 ## Colors
 
-Paleta neutra fría con un solo acento índigo y dos colores de estado que solo aparecen cuando significan algo.
+Paleta neutra fría con un solo acento azul marino y dos colores de estado que solo aparecen cuando significan algo.
 
 ### Primary
-- **Índigo de mostrador** (primario): botón relleno, FAB, foco de campos, casilla marcada, puntos del PIN completos, cursor y selección de texto. Al presionar, pasa a **Índigo hondo** (primario-presionado).
-- **Índigo tonal** (primario-suave): contenedor de lo seleccionado o de la acción secundaria: botón tonal, chip activo, indicador de la pestaña activa, botón de escaneo, círculo de estado vacío. Presionado: primario-suave-presionado.
-- **Tinta índigo** (primario-tinta): texto e íconos sobre el contenedor tonal y etiqueta de la pestaña activa.
+- **Azul de mostrador** (primario): botón relleno, FAB, foco de campos, casilla marcada, puntos del PIN completos, cursor y selección de texto. Al presionar, pasa a **Azul hondo** (primario-presionado).
+- **Azul tonal** (primario-suave): contenedor de lo seleccionado o de la acción secundaria: botón tonal, chip activo, indicador de la pestaña activa, botón de escaneo, círculo de estado vacío. Presionado: primario-suave-presionado.
+- **Tinta azul** (primario-tinta): texto e íconos sobre el contenedor tonal y etiqueta de la pestaña activa.
 
 ### Neutral
 - **Niebla de mostrador** (fondo): fondo de todas las pantallas.
@@ -230,7 +230,7 @@ Paleta neutra fría con un solo acento índigo y dos colores de estado que solo 
 - **Verde confirmación** (exito-tinta): texto de confirmación de movimientos de stock.
 
 ### Named Rules
-**La Regla de la Voz Única.** El índigo marca solo acción primaria, foco y selección. Nunca decora: no se usa en títulos, divisores ni fondos de sección.
+**La Regla de la Voz Única.** El azul marca solo acción primaria, foco y selección. Nunca decora: no se usa en títulos, divisores ni fondos de sección.
 
 **La Regla del Color con Motivo.** Ámbar significa stock bajo y rojo significa error o baja. Ninguna fila lleva un color de estado si no está en ese estado.
 
@@ -274,7 +274,7 @@ El sistema es plano con una sola elevación suave. La profundidad se comunica po
 
 ### Shadow Vocabulary
 - **Suave** (`0px 1px 2px rgba(15,23,42,0.05), 0px 4px 14px rgba(15,23,42,0.05)`): toda superficie blanca (Superficie, lista de productos), botón de ícono sobre superficie, snackbar.
-- **Flotante** (`0px 2px 6px rgba(15,23,42,0.10), 0px 10px 24px rgba(79,70,229,0.20)`): solo el FAB extendido, la única acción principal de la pantalla.
+- **Flotante** (`0px 2px 6px rgba(15,23,42,0.10), 0px 10px 24px rgba(30,78,140,0.20)`): solo el FAB extendido, la única acción principal de la pantalla.
 
 ### Named Rules
 **La Regla de la Sombra Única.** Una superficie lleva la sombra suave y nada más: ni borde exterior ni sombra adicional. Las superficies nunca se anidan.
@@ -290,19 +290,19 @@ Esquinas amables y consistentes por familia: 16 px en superficies, FAB y teclas 
 ### Buttons
 Material 3 plano: firme, sin elevación, con estado presionado tonal.
 - **Shape:** esquinas de control (12 px), alto mínimo 52 dp, padding horizontal 20, ícono de 20 a la izquierda con separación de 8.
-- **Primario:** relleno índigo, texto blanco 16/600. Presionado: índigo hondo.
-- **Tonal:** contenedor índigo suave con tinta índigo; para la acción secundaria de peso.
-- **Texto:** transparente con texto índigo; presionado toma el relleno de campo.
+- **Primario:** relleno azul, texto blanco 16/600. Presionado: azul hondo.
+- **Tonal:** contenedor azul suave con tinta azul; para la acción secundaria de peso.
+- **Texto:** transparente con texto azul; presionado toma el relleno de campo.
 - **Peligro:** transparente con texto rojo oscuro; presionado toma el rojo suave.
 - **Deshabilitado:** relleno de campo y tinta terciaria. **Cargando:** indicador circular en el color del texto.
 - **Botón de ícono:** círculo de 48 dp, ícono de 22; variantes plana, tonal (escaneo) y sobre superficie (con sombra suave). Siempre con etiqueta de accesibilidad.
 
 ### FAB extendido
-- Alto 56, esquinas de 16, relleno índigo, ícono de 24 y texto 16/600 en blanco, sombra flotante. Una sola por pantalla, abajo a la derecha.
+- Alto 56, esquinas de 16, relleno azul, ícono de 24 y texto 16/600 en blanco, sombra flotante. Una sola por pantalla, abajo a la derecha.
 
 ### Chips
 - **Reposo:** blanco con contorno de 1 px, texto 15/500 en tinta secundaria, píldora, alto 40 (más 4 de hitSlop).
-- **Seleccionado:** contenedor índigo suave con tinta índigo 15/600, sin contorno visible. La variante de alerta (filtro "Stock bajo") usa el ámbar suave.
+- **Seleccionado:** contenedor azul suave con tinta azul 15/600, sin contorno visible. La variante de alerta (filtro "Stock bajo") usa el ámbar suave.
 
 ### Cards / Containers (Superficie)
 - **Corner Style:** 16 px.
@@ -312,7 +312,7 @@ Material 3 plano: firme, sin elevación, con estado presionado tonal.
 
 ### Inputs / Fields (Campo)
 - **Style:** relleno (`campo`), sin contorno en reposo, esquinas de 12, alto 52, texto 16. Etiqueta 14/500 en tinta secundaria arriba, separada 6 px. Prefijo opcional ("$") en tinta terciaria.
-- **Focus:** borde de 2 px índigo; cursor y selección índigo.
+- **Focus:** borde de 2 px azul; cursor y selección azul.
 - **Error:** borde de 2 px rojo y mensaje 14/500 en rojo oscuro debajo, anunciado como alerta. Ayuda en 14 tinta secundaria.
 - **Buscador:** píldora blanca de 48 con contorno de 1 px, ícono de lupa a la izquierda.
 
@@ -322,25 +322,25 @@ Material 3 plano: firme, sin elevación, con estado presionado tonal.
 - **Fila de producto:** nombre 16/600 (hasta dos líneas) y detalle 14 (categoría · código) a la izquierda, precio de góndola a la derecha y celda de stock tocable de 48×64 al borde. La celda solo se tiñe de ámbar cuando el stock es bajo.
 
 ### Casilla
-- Cuadro de 24 con esquinas de 6: vacío con contorno de 2 px sobre blanco, marcado en índigo con check blanco. Toda la fila (48 dp mínimo) es tocable; texto 15/22.
+- Cuadro de 24 con esquinas de 6: vacío con contorno de 2 px sobre blanco, marcado en azul con check blanco. Toda la fila (48 dp mínimo) es tocable; texto 15/22.
 
 ### Snackbar
 - Superficie inversa, texto blanco 15, esquinas de 12, alto mínimo 48, sombra suave; sin acciones, se oculta a los 3 s. Anunciado como región viva.
 
 ### Navigation
-- Pestañas nativas de Material 3 (NativeTabs): barra blanca, indicador en píldora índigo suave, ícono y etiqueta 13/600 en tinta índigo para la activa; inactivas en tinta secundaria 13. Diálogos a pantalla completa con EncabezadoModal: cerrar a la izquierda, título 20/600 y subtítulo 14.
+- Pestañas nativas de Material 3 (NativeTabs): barra blanca, indicador en píldora azul suave, ícono y etiqueta 13/600 en tinta azul para la activa; inactivas en tinta secundaria 13. Diálogos a pantalla completa con EncabezadoModal: cerrar a la izquierda, título 20/600 y subtítulo 14.
 
 ### Precio de góndola (Monto) — componente firma
 La cifra en negrita con cifras tabulares y el "$" en tinta terciaria, peso 500 y un paso más chico. Tres tamaños: md (18) en filas, lg (24) en resúmenes, xl (40) en el dato central de un diálogo. Se lee como la etiqueta de precio de una góndola: el número primero, el símbolo después.
 
 ### Teclado del PIN
-- Teclas blancas de 64 de alto con esquinas de 16, dígito 26/600 tabular, presionado con relleno de campo; tecla de borrar sin fondo. Puntos de 14 px: contorno de 2 px vacíos, índigo llenos, rojo en error.
+- Teclas blancas de 64 de alto con esquinas de 16, dígito 26/600 tabular, presionado con relleno de campo; tecla de borrar sin fondo. Puntos de 14 px: contorno de 2 px vacíos, azul llenos, rojo en error.
 
 ## Do's and Don'ts
 
 ### Do:
 - **Do** usar solo los tokens de `@theme` en `src/global.css` vía clases de Tailwind, y `Paleta` de `src/constants/theme.ts` solo donde NativeWind no llega (tintColor de íconos, pestañas, ActivityIndicator). Mantener ambos sincronizados.
-- **Do** reservar el índigo para acción primaria, foco y selección; el contenedor tonal para lo seleccionado y la acción secundaria.
+- **Do** reservar el azul para acción primaria, foco y selección; el contenedor tonal para lo seleccionado y la acción secundaria.
 - **Do** agrupar listas en una sola superficie blanca con divisores de 1 px en `linea`.
 - **Do** mostrar todo monto con el componente Monto y toda cifra con cifras tabulares.
 - **Do** dar 48 dp mínimo a todo lo tocable y etiqueta de accesibilidad a todo botón de solo ícono.

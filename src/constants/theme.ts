@@ -19,10 +19,10 @@ export const Paleta = {
   tinta: '#0F172A',
   tinta2: '#475569',
   tinta3: '#5F6B7E',
-  primario: '#4F46E5',
-  primarioPresionado: '#4338CA',
-  primarioSuave: '#EEF0FF',
-  primarioTinta: '#3730A3',
+  primario: '#1E4E8C',
+  primarioPresionado: '#173F75',
+  primarioSuave: '#E8EEF7',
+  primarioTinta: '#163A6A',
   sobrePrimario: '#FFFFFF',
   alertaSuave: '#FFF4DB',
   alertaTinta: '#92400E',
@@ -38,7 +38,7 @@ export const Sombra = {
     boxShadow: '0px 1px 2px rgba(15, 23, 42, 0.05), 0px 4px 14px rgba(15, 23, 42, 0.05)',
   },
   flotante: {
-    boxShadow: '0px 2px 6px rgba(15, 23, 42, 0.10), 0px 10px 24px rgba(79, 70, 229, 0.20)',
+    boxShadow: '0px 2px 6px rgba(15, 23, 42, 0.10), 0px 10px 24px rgba(30, 78, 140, 0.20)',
   },
 } as const;
 
