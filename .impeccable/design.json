@@ -1,0 +1,348 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T02:59:37.409Z",
+  "title": "Design System: Kiosco",
+  "extensions": {
+    "colorMeta": {
+      "primario": {
+        "role": "primary",
+        "displayName": "Índigo de mostrador",
+        "canonical": "#4F46E5",
+        "tonalRamp": [
+          "#1E1B4B",
+          "#312E81",
+          "#3730A3",
+          "#4338CA",
+          "#4F46E5",
+          "#818CF8",
+          "#C7D2FE",
+          "#EEF0FF"
+        ]
+      },
+      "primario-presionado": {
+        "role": "primary",
+        "displayName": "Índigo hondo",
+        "canonical": "#4338CA"
+      },
+      "primario-suave": {
+        "role": "primary",
+        "displayName": "Índigo tonal",
+        "canonical": "#EEF0FF"
+      },
+      "primario-suave-presionado": {
+        "role": "primary",
+        "displayName": "Índigo tonal presionado",
+        "canonical": "#E0E3FF"
+      },
+      "primario-tinta": {
+        "role": "primary",
+        "displayName": "Tinta índigo",
+        "canonical": "#3730A3"
+      },
+      "sobre-primario": {
+        "role": "primary",
+        "displayName": "Sobre índigo",
+        "canonical": "#FFFFFF"
+      },
+      "fondo": {
+        "role": "neutral",
+        "displayName": "Niebla de mostrador",
+        "canonical": "#F4F5F9",
+        "tonalRamp": [
+          "#0F172A",
+          "#1E2233",
+          "#475569",
+          "#5F6B7E",
+          "#7E8799",
+          "#E3E6EE",
+          "#EEF0F5",
+          "#F4F5F9"
+        ]
+      },
+      "superficie": {
+        "role": "neutral",
+        "displayName": "Blanco góndola",
+        "canonical": "#FFFFFF"
+      },
+      "campo": {
+        "role": "neutral",
+        "displayName": "Relleno de campo",
+        "canonical": "#EEF0F5"
+      },
+      "campo-presionado": {
+        "role": "neutral",
+        "displayName": "Relleno presionado",
+        "canonical": "#E3E6EE"
+      },
+      "linea": {
+        "role": "neutral",
+        "displayName": "Divisor",
+        "canonical": "#E3E6EE"
+      },
+      "contorno": {
+        "role": "neutral",
+        "displayName": "Contorno",
+        "canonical": "#7E8799"
+      },
+      "inversa": {
+        "role": "neutral",
+        "displayName": "Inversa",
+        "canonical": "#1E2233"
+      },
+      "tinta": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#0F172A"
+      },
+      "tinta-2": {
+        "role": "neutral",
+        "displayName": "Tinta secundaria",
+        "canonical": "#475569"
+      },
+      "tinta-3": {
+        "role": "neutral",
+        "displayName": "Tinta terciaria",
+        "canonical": "#5F6B7E"
+      },
+      "alerta-suave": {
+        "role": "status",
+        "displayName": "Ámbar de stock (fondo)",
+        "canonical": "#FFF4DB"
+      },
+      "alerta-tinta": {
+        "role": "status",
+        "displayName": "Ámbar de stock (tinta)",
+        "canonical": "#92400E"
+      },
+      "peligro": {
+        "role": "status",
+        "displayName": "Rojo de error",
+        "canonical": "#DC2626"
+      },
+      "peligro-suave": {
+        "role": "status",
+        "displayName": "Rojo suave",
+        "canonical": "#FEECEC"
+      },
+      "peligro-tinta": {
+        "role": "status",
+        "displayName": "Rojo de error (tinta)",
+        "canonical": "#B91C1C"
+      },
+      "exito-tinta": {
+        "role": "status",
+        "displayName": "Verde confirmación",
+        "canonical": "#047857"
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Título de pantalla y de paso del onboarding."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Título de diálogo a pantalla completa."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Botones, campos, nombre de producto, filas de acción."
+      },
+      "body-row": {
+        "displayName": "Body de fila",
+        "purpose": "Filas etiqueta/valor, chips, casilla, snackbar, stock."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Etiquetas de campo, subtítulos, detalle, ayuda y error."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Piso de 13 sp: etiquetas de pestañas."
+      },
+      "precio-md": {
+        "displayName": "Precio md",
+        "purpose": "Monto en filas de lista."
+      },
+      "precio-lg": {
+        "displayName": "Precio lg",
+        "purpose": "Monto en resúmenes."
+      },
+      "precio-xl": {
+        "displayName": "Precio xl",
+        "purpose": "Monto central en diálogos."
+      }
+    },
+    "shadows": [
+      {
+        "name": "suave",
+        "value": "0px 1px 2px rgba(15,23,42,0.05), 0px 4px 14px rgba(15,23,42,0.05)",
+        "purpose": "Toda superficie blanca, botón de ícono sobre superficie y snackbar."
+      },
+      {
+        "name": "flotante",
+        "value": "0px 2px 6px rgba(15,23,42,0.10), 0px 10px 24px rgba(79,70,229,0.20)",
+        "purpose": "Solo el FAB extendido."
+      }
+    ],
+    "motion": [
+      {
+        "name": "snackbar-duracion",
+        "value": "3000ms",
+        "purpose": "Tiempo visible del snackbar antes de ocultarse."
+      },
+      {
+        "name": "estado-presionado",
+        "value": "instantáneo (active:)",
+        "purpose": "Los controles cambian de relleno al presionar, sin animación de escala ni elevación."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "contenido-max",
+        "value": "800px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón primario",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Acción primaria rellena, una por pantalla.",
+      "html": "<button class=\"ds-btn-primario\">Guardar producto</button>",
+      "css": ".ds-btn-primario{min-height:52px;padding:0 20px;border:none;border-radius:12px;background:#4F46E5;color:#fff;font:600 16px/24px Roboto,system-ui,sans-serif;cursor:pointer} .ds-btn-primario:active{background:#4338CA} .ds-btn-primario:focus-visible{outline:2px solid #4F46E5;outline-offset:2px}"
+    },
+    {
+      "name": "Botón tonal",
+      "kind": "button",
+      "refersTo": "button-tonal",
+      "description": "Acción secundaria de peso.",
+      "html": "<button class=\"ds-btn-tonal\">Escanear código</button>",
+      "css": ".ds-btn-tonal{min-height:52px;padding:0 20px;border:none;border-radius:12px;background:#EEF0FF;color:#3730A3;font:600 16px/24px Roboto,system-ui,sans-serif;cursor:pointer} .ds-btn-tonal:active{background:#E0E3FF} .ds-btn-tonal:focus-visible{outline:2px solid #4F46E5;outline-offset:2px}"
+    },
+    {
+      "name": "Botón de texto",
+      "kind": "button",
+      "refersTo": "button-texto",
+      "description": "Acción terciaria sin relleno.",
+      "html": "<button class=\"ds-btn-texto\">Cancelar</button>",
+      "css": ".ds-btn-texto{min-height:52px;padding:0 20px;border:none;border-radius:12px;background:transparent;color:#4F46E5;font:600 16px/24px Roboto,system-ui,sans-serif;cursor:pointer} .ds-btn-texto:active{background:#EEF0F5} .ds-btn-texto:focus-visible{outline:2px solid #4F46E5;outline-offset:2px}"
+    },
+    {
+      "name": "FAB extendido",
+      "kind": "button",
+      "refersTo": "fab-extended",
+      "description": "La única acción principal flotante, abajo a la derecha.",
+      "html": "<button class=\"ds-fab\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M12 5v14M5 12h14\"/></svg>Nuevo</button>",
+      "css": ".ds-fab{display:inline-flex;align-items:center;gap:8px;height:56px;padding:0 20px 0 16px;border:none;border-radius:16px;background:#4F46E5;color:#fff;font:600 16px/24px Roboto,system-ui,sans-serif;box-shadow:0px 2px 6px rgba(15,23,42,0.10),0px 10px 24px rgba(79,70,229,0.20);cursor:pointer} .ds-fab:active{background:#4338CA} .ds-fab:focus-visible{outline:2px solid #3730A3;outline-offset:2px}"
+    },
+    {
+      "name": "Campo relleno",
+      "kind": "input",
+      "refersTo": "input-filled",
+      "description": "Campo sin contorno; borde índigo al enfocar.",
+      "html": "<label class=\"ds-campo\"><span class=\"ds-campo-etiqueta\">Precio de venta</span><span class=\"ds-campo-caja\"><span class=\"ds-campo-prefijo\">$</span><input class=\"ds-campo-input\" placeholder=\"0,00\"></span></label>",
+      "css": ".ds-campo{display:flex;flex-direction:column;gap:6px;font-family:Roboto,system-ui,sans-serif} .ds-campo-etiqueta{font:500 14px/20px inherit;color:#475569} .ds-campo-caja{display:flex;align-items:center;min-height:52px;padding:0 14px;border:2px solid transparent;border-radius:12px;background:#EEF0F5} .ds-campo-caja:focus-within{border-color:#4F46E5} .ds-campo-prefijo{margin-right:6px;font-size:16px;color:#5F6B7E} .ds-campo-input{flex:1;border:none;background:transparent;font:400 16px/24px Roboto,system-ui,sans-serif;color:#0F172A;outline:none} .ds-campo-input::placeholder{color:#5F6B7E}"
+    },
+    {
+      "name": "Chip de filtro",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Blanco con contorno en reposo, tonal al seleccionar.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip ds-chip-activo\">Todos</button><button class=\"ds-chip\">Golosinas</button><button class=\"ds-chip ds-chip-alerta\">Stock bajo · 2</button></div>",
+      "css": ".ds-chips{display:flex;gap:8px} .ds-chip{min-height:40px;padding:0 16px;border:1px solid #7E8799;border-radius:9999px;background:#fff;color:#475569;font:500 15px/20px Roboto,system-ui,sans-serif;cursor:pointer} .ds-chip:active{opacity:.8} .ds-chip:focus-visible{outline:2px solid #4F46E5;outline-offset:2px} .ds-chip-activo{background:#EEF0FF;border-color:#EEF0FF;color:#3730A3;font-weight:600} .ds-chip-alerta{background:#FFF4DB;border-color:#FFF4DB;color:#92400E;font-weight:600}"
+    },
+    {
+      "name": "Lista de productos con precio de góndola",
+      "kind": "card",
+      "refersTo": "surface",
+      "description": "Una superficie con sombra suave, filas divididas, precio tabular y celda de stock.",
+      "html": "<div class=\"ds-lista\"><div class=\"ds-fila\"><div class=\"ds-fila-texto\"><div class=\"ds-fila-nombre\">Alfajor Jorgito triple</div><div class=\"ds-fila-detalle\">Golosinas · 7790040377505</div></div><span class=\"ds-monto\"><span class=\"ds-monto-simbolo\">$ </span>900</span><span class=\"ds-stock\">24 u.</span></div><div class=\"ds-fila\"><div class=\"ds-fila-texto\"><div class=\"ds-fila-nombre\">Coca-Cola 500 ml</div><div class=\"ds-fila-detalle\">Bebidas · 7790895000997</div></div><span class=\"ds-monto\"><span class=\"ds-monto-simbolo\">$ </span>1.500</span><span class=\"ds-stock ds-stock-bajo\">3 u.</span></div></div>",
+      "css": ".ds-lista{background:#fff;border-radius:16px;box-shadow:0px 1px 2px rgba(15,23,42,0.05),0px 4px 14px rgba(15,23,42,0.05);overflow:hidden;font-family:Roboto,system-ui,sans-serif} .ds-fila{display:flex;align-items:center;gap:12px;min-height:72px;padding:12px 8px 12px 16px} .ds-fila+.ds-fila{border-top:1px solid #E3E6EE} .ds-fila:active{background:#EEF0F5} .ds-fila-texto{flex:1} .ds-fila-nombre{font:600 16px/21px inherit;color:#0F172A} .ds-fila-detalle{font:400 14px/20px inherit;color:#475569} .ds-monto{font:700 18px/24px inherit;color:#0F172A;font-variant-numeric:tabular-nums} .ds-monto-simbolo{font-weight:500;font-size:14px;color:#5F6B7E} .ds-stock{display:inline-flex;align-items:center;justify-content:center;height:48px;min-width:64px;padding:0 10px;border-radius:12px;font:500 15px/20px inherit;color:#475569;font-variant-numeric:tabular-nums} .ds-stock-bajo{background:#FFF4DB;color:#92400E;font-weight:600}"
+    },
+    {
+      "name": "Barra de pestañas",
+      "kind": "nav",
+      "refersTo": "nav-tabs",
+      "description": "Pestañas nativas Material 3 con indicador tonal.",
+      "html": "<nav class=\"ds-tabs\"><a class=\"ds-tab\"><span class=\"ds-tab-ind\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M12 3 2 12h3v8h6v-6h2v6h6v-8h3z\"/></svg></span>Inicio</a><a class=\"ds-tab ds-tab-activa\"><span class=\"ds-tab-ind\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M3 4h18v4H3zM4 9h16v11H4zm5 2v2h6v-2z\"/></svg></span>Productos</a></nav>",
+      "css": ".ds-tabs{display:flex;background:#fff;padding:12px 0 16px;font-family:Roboto,system-ui,sans-serif} .ds-tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font:400 13px/16px inherit;color:#475569;cursor:pointer;text-decoration:none} .ds-tab-ind{display:flex;align-items:center;justify-content:center;width:64px;height:32px;border-radius:9999px} .ds-tab-activa{color:#3730A3;font-weight:600} .ds-tab-activa .ds-tab-ind{background:#EEF0FF} .ds-tab:focus-visible{outline:2px solid #4F46E5}"
+    },
+    {
+      "name": "Snackbar",
+      "kind": "custom",
+      "refersTo": "snackbar",
+      "description": "Confirmación breve sobre superficie inversa.",
+      "html": "<div class=\"ds-snackbar\" role=\"status\">Producto agregado</div>",
+      "css": ".ds-snackbar{min-height:48px;display:flex;align-items:center;padding:12px 16px;border-radius:12px;background:#1E2233;color:#fff;font:400 15px/22px Roboto,system-ui,sans-serif;box-shadow:0px 1px 2px rgba(15,23,42,0.05),0px 4px 14px rgba(15,23,42,0.05)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "La etiqueta de góndola",
+    "overview": "Kiosco es una herramienta de mostrador: tinta oscura sobre blanco, índigo solo donde hay acción o selección. Se usa apurado, con una mano y bajo luz fuerte, en teléfonos Android de gama media o baja. Por eso el sistema es claro, plano y legible antes que decorativo: superficies blancas apoyadas sobre un fondo gris azulado muy claro, una sola sombra suave y difusa, controles grandes y cifras que se leen de un vistazo.\n\nLas cinco pautas visuales del dueño del producto son vinculantes y definen este mundo: Clean UI (estética general ordenada), Light Theme (solo tema claro, no existe modo oscuro), Minimalist UI (pocos elementos, sin ruido visual), Soft UI (sombras y relieves suaves, nunca neumorphism) y Flat Design (componentes sin efectos tridimensionales). La plataforma es Android: navegación y controles siguen Material 3 en su versión plana (botón relleno, tonal y de texto; FAB extendido; campos rellenos; chips de filtro; snackbar sobre superficie inversa).\n\nEl mundo rechaza la pila de tarjetas con borde, los badges de colores en cada fila y el texto de 12 px habitual del rubro. La densidad es media: listas en una sola superficie con divisores finos, no tarjetas sueltas.",
+    "keyCharacteristics": [
+      "Solo tema claro: fondo #F4F5F9, superficies blancas, tinta #0F172A.",
+      "Un único acento, índigo, reservado para acción primaria, foco y selección.",
+      "Superficies planas sin borde y con una sola sombra suave; controles rellenos sin contorno.",
+      "Tipografía del sistema (Roboto) con escala 28 / 20 / 16 / 15 / 14 / 13; nada por debajo de 13 sp.",
+      "Objetivos táctiles de 48 dp como mínimo; botones de 52 dp.",
+      "Firma: el precio de góndola (cifra tabular en negrita con el \"$\" atenuado)."
+    ],
+    "rules": [
+      {
+        "name": "La Regla de la Voz Única",
+        "body": "El índigo marca solo acción primaria, foco y selección. Nunca decora: no se usa en títulos, divisores ni fondos de sección.",
+        "section": "colors"
+      },
+      {
+        "name": "La Regla del Color con Motivo",
+        "body": "Ámbar significa stock bajo y rojo significa error o baja. Ninguna fila lleva un color de estado si no está en ese estado.",
+        "section": "colors"
+      },
+      {
+        "name": "La Regla del Claro Único",
+        "body": "No existe tema oscuro. No se escriben variantes `dark:` ni se lee el esquema del sistema para cambiar colores.",
+        "section": "colors"
+      },
+      {
+        "name": "La Regla del Piso de 13",
+        "body": "Ningún texto baja de 13 sp. El texto de fila y de chip va en 15; el cuerpo, en 16.",
+        "section": "typography"
+      },
+      {
+        "name": "La Regla de la Cifra Alineada",
+        "body": "Precios, stock y dígitos del PIN siempre con cifras tabulares (`NumerosTabulares`), para que las columnas no bailen.",
+        "section": "typography"
+      },
+      {
+        "name": "La Regla de la Sombra Única",
+        "body": "Una superficie lleva la sombra suave y nada más: ni borde exterior ni sombra adicional. Las superficies nunca se anidan.",
+        "section": "elevation"
+      },
+      {
+        "name": "La Regla del Relieve Suave",
+        "body": "Soft UI sí, neumorphism no: nada de sombras dobles claro/oscuro, nada de controles hundidos o en relieve, nada de desplazamientos duros.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do usar solo los tokens de `@theme` en `src/global.css` vía clases de Tailwind, y `Paleta` de `src/constants/theme.ts` solo donde NativeWind no llega (tintColor de íconos, pestañas, ActivityIndicator). Mantener ambos sincronizados.",
+      "Do reservar el índigo para acción primaria, foco y selección; el contenedor tonal para lo seleccionado y la acción secundaria.",
+      "Do agrupar listas en una sola superficie blanca con divisores de 1 px en `linea`.",
+      "Do mostrar todo monto con el componente Monto y toda cifra con cifras tabulares.",
+      "Do dar 48 dp mínimo a todo lo tocable y etiqueta de accesibilidad a todo botón de solo ícono.",
+      "Do usar `contorno` (#7E8799) para cualquier control que necesite silueta, porque el divisor no alcanza 3:1.",
+      "Do usar íconos de sistema (SF Symbols / Material Symbols) mediante el componente Icono."
+    ],
+    "donts": [
+      "Don't agregar tema oscuro, variantes `dark:` ni colores que dependan del esquema del sistema.",
+      "Don't poner borde exterior a una superficie ni apilar tarjetas con borde; tampoco anidar superficies.",
+      "Don't usar degradados, biseles, brillos, sombras duras o efectos de neumorphism; la única sombra fuera de `suave` es la `flotante` del FAB.",
+      "Don't escribir texto por debajo de 13 sp.",
+      "Don't colorear filas con badges de estado salvo stock bajo (ámbar) o error (rojo).",
+      "Don't poner más de un FAB ni más de una acción primaria rellena por pantalla.",
+      "Don't introducir colores de Tailwind por defecto (`amber-*`, `blue-*`) ni hex sueltos en pantallas: todo color sale de la paleta."
+    ]
+  }
+}
