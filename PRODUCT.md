@@ -37,7 +37,7 @@ Pensada exclusivamente para kioscos monotributistas e informales: no factura, no
 - Nombre: **Kiosco**.
 - Interfaz solo en tema claro (decisión del usuario, 2026-11-29).
 - Pautas visuales vinculantes pedidas por el usuario: Clean UI, Light Theme, Minimalist UI, Soft UI (sombras suaves opcionales, no neumorphism) y Flat Design.
-- Color de acento: azul índigo (decisión del usuario).
+- Color de acento: azul marino profesional (decisión del usuario).
 
 ## Evidence on Hand
 

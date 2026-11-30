@@ -45,7 +45,7 @@
   - **Escaneo de códigos de barras con la cámara** (`expo-camera`: EAN-13/8, UPC-A/E, Code 128/39, ITF-14) para cargar productos nuevos o encontrar uno existente.
   - **Categorías editables** (Golosinas, Bebidas, Cigarrillos, Almacén…) con filtro rápido por chips, más búsqueda por nombre o código.
   - **Control de stock con historial:** ingresos de mercadería, mermas y ajustes por conteo quedan registrados en `stock_movimientos`, con aviso de stock bajo según un mínimo por producto.
-- **Diseño claro, minimalista y plano (NativeWind v5 + Tailwind CSS v4):** solo tema claro con acento índigo, superficies blancas con sombras suaves, letra grande y objetivos táctiles de 48 dp, pensado para el mostrador y para operar con una mano en Android. Las reglas viven en [`DESIGN.md`](./DESIGN.md) y en [`AGENTS.md`](./AGENTS.md#sistema-visual-regla-obligatoria).
+- **Diseño claro, minimalista y plano (NativeWind v5 + Tailwind CSS v4):** solo tema claro con acento azul marino, superficies blancas con sombras suaves, letra grande y objetivos táctiles de 48 dp, pensado para el mostrador y para operar con una mano en Android. Las reglas viven en [`DESIGN.md`](./DESIGN.md) y en [`AGENTS.md`](./AGENTS.md#sistema-visual-regla-obligatoria).
 
 ### Próximos módulos planificados
 
