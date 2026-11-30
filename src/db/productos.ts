@@ -10,7 +10,11 @@ export const ETIQUETAS_MOVIMIENTO_STOCK: Record<TipoMovimientoStock, string> = {
   venta: 'Venta',
 };
 
-export interface Rubro {
+/**
+ * Categoría de productos. En SQLite se guarda en la tabla `rubros` (columna `productos.rubro_id`),
+ * nombre histórico de la migración 2 que se conserva para no migrar datos existentes.
+ */
+export interface Categoria {
   id: number;
   nombre: string;
   orden: number;
@@ -21,8 +25,8 @@ export interface Producto {
   id: number;
   nombre: string;
   codigoBarras: string | null;
-  rubroId: number | null;
-  rubroNombre: string | null;
+  categoriaId: number | null;
+  categoriaNombre: string | null;
   precioCostoCentavos: number;
   precioVentaCentavos: number;
   stockActual: number;
@@ -43,7 +47,7 @@ export interface MovimientoStock {
 export interface GuardarProductoInput {
   nombre: string;
   codigoBarras?: string | null;
-  rubroId?: number | null;
+  categoriaId?: number | null;
   precioCostoCentavos: number;
   precioVentaCentavos: number;
   stockMinimo: number;
@@ -59,7 +63,7 @@ export interface RegistrarMovimientoInput {
   nota?: string | null;
 }
 
-interface RubroRow {
+interface CategoriaRow {
   id: number;
   nombre: string;
   orden: number;
@@ -113,8 +117,8 @@ function mapProducto(row: ProductoRow): Producto {
     id: row.id,
     nombre: row.nombre,
     codigoBarras: row.codigo_barras,
-    rubroId: row.rubro_id,
-    rubroNombre: row.rubro_nombre,
+    categoriaId: row.rubro_id,
+    categoriaNombre: row.rubro_nombre,
     precioCostoCentavos: row.precio_costo_centavos,
     precioVentaCentavos: row.precio_venta_centavos,
     stockActual: row.stock_actual,
@@ -153,11 +157,11 @@ export function esStockBajo(producto: Pick<Producto, 'stockActual' | 'stockMinim
 }
 
 // ---------------------------------------------------------------------------
-// Rubros
+// Categorias
 // ---------------------------------------------------------------------------
 
-export async function listarRubros(db: SQLiteDatabase): Promise<Rubro[]> {
-  const rows = await db.getAllAsync<RubroRow>(
+export async function listarCategorias(db: SQLiteDatabase): Promise<Categoria[]> {
+  const rows = await db.getAllAsync<CategoriaRow>(
     `SELECT r.id, r.nombre, r.orden, COUNT(p.id) AS cantidad_productos
      FROM rubros r
      LEFT JOIN productos p ON p.rubro_id = r.id AND p.activo = 1
@@ -172,16 +176,16 @@ export async function listarRubros(db: SQLiteDatabase): Promise<Rubro[]> {
   }));
 }
 
-function validarNombreRubro(nombre: string): string {
+function validarNombreCategoria(nombre: string): string {
   const limpio = nombre.trim().replace(/\s+/g, ' ');
   if (!limpio) {
-    throw new Error('El nombre del rubro no puede quedar vacío.');
+    throw new Error('El nombre de la categoría no puede quedar vacío.');
   }
   return limpio.slice(0, 40);
 }
 
-export async function crearRubro(db: SQLiteDatabase, nombre: string): Promise<void> {
-  const limpio = validarNombreRubro(nombre);
+export async function crearCategoria(db: SQLiteDatabase, nombre: string): Promise<void> {
+  const limpio = validarNombreCategoria(nombre);
   try {
     await db.runAsync(
       `INSERT INTO rubros (nombre, orden, creado_en)
@@ -191,26 +195,26 @@ export async function crearRubro(db: SQLiteDatabase, nombre: string): Promise<vo
     );
   } catch (err) {
     if (esErrorDeUnicidad(err)) {
-      throw new Error(`Ya existe un rubro llamado "${limpio}".`);
+      throw new Error(`Ya existe una categoría llamada "${limpio}".`);
     }
     throw err;
   }
 }
 
-export async function renombrarRubro(db: SQLiteDatabase, id: number, nombre: string): Promise<void> {
-  const limpio = validarNombreRubro(nombre);
+export async function renombrarCategoria(db: SQLiteDatabase, id: number, nombre: string): Promise<void> {
+  const limpio = validarNombreCategoria(nombre);
   try {
     await db.runAsync('UPDATE rubros SET nombre = ? WHERE id = ?', limpio, id);
   } catch (err) {
     if (esErrorDeUnicidad(err)) {
-      throw new Error(`Ya existe un rubro llamado "${limpio}".`);
+      throw new Error(`Ya existe una categoría llamada "${limpio}".`);
     }
     throw err;
   }
 }
 
-/** Borra el rubro; sus productos quedan "Sin rubro" (ON DELETE SET NULL). */
-export async function eliminarRubro(db: SQLiteDatabase, id: number): Promise<void> {
+/** Borra el categoria; sus productos quedan "Sin categoria" (ON DELETE SET NULL). */
+export async function eliminarCategoria(db: SQLiteDatabase, id: number): Promise<void> {
   await db.runAsync('DELETE FROM rubros WHERE id = ?', id);
 }
 
@@ -251,7 +255,7 @@ export async function buscarProductoPorCodigo(
 interface ProductoValidado {
   nombre: string;
   codigoBarras: string | null;
-  rubroId: number | null;
+  categoriaId: number | null;
   precioCostoCentavos: number;
   precioVentaCentavos: number;
   stockMinimo: number;
@@ -272,7 +276,7 @@ function validarProducto(input: GuardarProductoInput): ProductoValidado {
   return {
     nombre,
     codigoBarras: normalizarCodigoBarras(input.codigoBarras),
-    rubroId: input.rubroId ?? null,
+    categoriaId: input.categoriaId ?? null,
     precioCostoCentavos: input.precioCostoCentavos,
     precioVentaCentavos: input.precioVentaCentavos,
     stockMinimo: input.stockMinimo,
@@ -318,12 +322,12 @@ export async function crearProducto(
         nombre, codigo_barras, rubro_id, precio_costo_centavos, precio_venta_centavos,
         stock_actual, stock_minimo, activo, creado_en, actualizado_en
       ) VALUES (
-        $nombre, $codigo, $rubroId, $costo, $venta, $stock, $minimo, 1, $ahora, $ahora
+        $nombre, $codigo, $categoriaId, $costo, $venta, $stock, $minimo, 1, $ahora, $ahora
       )`,
       {
         $nombre: datos.nombre,
         $codigo: datos.codigoBarras,
-        $rubroId: datos.rubroId,
+        $categoriaId: datos.categoriaId,
         $costo: datos.precioCostoCentavos,
         $venta: datos.precioVentaCentavos,
         $stock: stockInicial,
@@ -371,7 +375,7 @@ export async function actualizarProducto(
     `UPDATE productos SET
       nombre = $nombre,
       codigo_barras = $codigo,
-      rubro_id = $rubroId,
+      rubro_id = $categoriaId,
       precio_costo_centavos = $costo,
       precio_venta_centavos = $venta,
       stock_minimo = $minimo,
@@ -381,7 +385,7 @@ export async function actualizarProducto(
       $id: id,
       $nombre: datos.nombre,
       $codigo: datos.codigoBarras,
-      $rubroId: datos.rubroId,
+      $categoriaId: datos.categoriaId,
       $costo: datos.precioCostoCentavos,
       $venta: datos.precioVentaCentavos,
       $minimo: datos.stockMinimo,

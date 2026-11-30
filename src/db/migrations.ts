@@ -1,7 +1,10 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-/** Rubros sugeridos que se crean al instalar el catálogo; el usuario puede renombrarlos o borrarlos. */
-export const RUBROS_INICIALES: readonly string[] = [
+/**
+ * Categorías sugeridas que se crean al instalar el catálogo; el usuario puede renombrarlas o borrarlas.
+ * Se guardan en la tabla `rubros` (nombre histórico de esta migración).
+ */
+export const CATEGORIAS_INICIALES: readonly string[] = [
   'Golosinas',
   'Bebidas',
   'Cigarrillos',
@@ -96,7 +99,7 @@ export const MIGRATIONS: readonly DatabaseMigration[] = [
       `);
 
       const ahora = new Date().toISOString();
-      for (const [orden, nombre] of RUBROS_INICIALES.entries()) {
+      for (const [orden, nombre] of CATEGORIAS_INICIALES.entries()) {
         await db.runAsync(
           'INSERT OR IGNORE INTO rubros (nombre, orden, creado_en) VALUES (?, ?, ?)',
           nombre,

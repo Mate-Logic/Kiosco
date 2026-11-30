@@ -1,17 +1,19 @@
 import { NativeTabs } from 'expo-router/native-tabs';
-import { useColorScheme } from 'react-native';
 
-import { Colors } from '@/constants/theme';
+import { Paleta } from '@/constants/theme';
 
 export default function AppTabs() {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
-
   return (
     <NativeTabs
-      backgroundColor={colors.background}
-      indicatorColor={colors.backgroundElement}
-      labelStyle={{ selected: { color: colors.text } }}>
+      backgroundColor={Paleta.superficie}
+      indicatorColor={Paleta.primarioSuave}
+      rippleColor={Paleta.campo}
+      tintColor={Paleta.primario}
+      iconColor={{ default: Paleta.tinta2, selected: Paleta.primarioTinta }}
+      labelStyle={{
+        default: { color: Paleta.tinta2, fontSize: 13 },
+        selected: { color: Paleta.primarioTinta, fontSize: 13, fontWeight: '600' },
+      }}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Inicio</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="house.fill" md="home" />

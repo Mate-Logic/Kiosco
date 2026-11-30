@@ -1,23 +1,23 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { listarProductos, listarRubros, useDatabase, type Producto, type Rubro } from '@/db';
+import { listarProductos, listarCategorias, useDatabase, type Producto, type Categoria } from '@/db';
 
-/** Carga productos activos y rubros; `recargar` se llama después de cada escritura. */
+/** Carga productos activos y categorias; `recargar` se llama después de cada escritura. */
 export function useCatalogo() {
   const db = useDatabase();
   const [productos, setProductos] = useState<Producto[]>([]);
-  const [rubros, setRubros] = useState<Rubro[]>([]);
+  const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const recargar = useCallback(async () => {
     try {
-      const [nuevosProductos, nuevosRubros] = await Promise.all([
+      const [nuevosProductos, nuevosCategorias] = await Promise.all([
         listarProductos(db),
-        listarRubros(db),
+        listarCategorias(db),
       ]);
       setProductos(nuevosProductos);
-      setRubros(nuevosRubros);
+      setCategorias(nuevosCategorias);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo cargar el catálogo.');
@@ -31,13 +31,13 @@ export function useCatalogo() {
 
     async function cargarInicial() {
       try {
-        const [nuevosProductos, nuevosRubros] = await Promise.all([
+        const [nuevosProductos, nuevosCategorias] = await Promise.all([
           listarProductos(db),
-          listarRubros(db),
+          listarCategorias(db),
         ]);
         if (activo) {
           setProductos(nuevosProductos);
-          setRubros(nuevosRubros);
+          setCategorias(nuevosCategorias);
         }
       } catch (err) {
         if (activo) {
@@ -57,5 +57,5 @@ export function useCatalogo() {
     };
   }, [db]);
 
-  return { productos, rubros, cargando, error, recargar };
+  return { productos, categorias, cargando, error, recargar };
 }

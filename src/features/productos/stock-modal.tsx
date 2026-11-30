@@ -3,6 +3,18 @@ import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextI
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
+  Boton,
+  BotonIcono,
+  Campo,
+  EncabezadoModal,
+  Icono,
+  icono,
+  Snackbar,
+  TextoError,
+  useSnackbar,
+} from '@/components/ui';
+import { NumerosTabulares, Paleta } from '@/constants/theme';
+import {
   esStockBajo,
   ETIQUETAS_MOVIMIENTO_STOCK,
   listarMovimientosStock,
@@ -12,8 +24,6 @@ import {
   type Producto,
 } from '@/db';
 import { parsearEnteroNoNegativo } from '@/lib/dinero';
-
-import { BotonPrincipal, Campo, Chip, EncabezadoModal, TextoError, usePaleta } from './ui';
 
 type ModoStock = 'ingreso' | 'merma' | 'ajuste';
 
@@ -37,9 +47,7 @@ export function StockModal({ visible, producto, onCerrar, onGuardado }: StockMod
       animationType="slide"
       presentationStyle="pageSheet"
       onRequestClose={onCerrar}>
-      {producto ? (
-        <AjusteStock producto={producto} onCerrar={onCerrar} onGuardado={onGuardado} />
-      ) : null}
+      {producto ? <AjusteStock producto={producto} onCerrar={onCerrar} onGuardado={onGuardado} /> : null}
     </Modal>
   );
 }
@@ -52,7 +60,6 @@ interface AjusteStockProps {
 
 function AjusteStock({ producto, onCerrar, onGuardado }: AjusteStockProps) {
   const db = useDatabase();
-  const paleta = usePaleta();
   const [modo, setModo] = useState<ModoStock>('ingreso');
   const [cantidadTexto, setCantidadTexto] = useState('');
   const [nota, setNota] = useState('');
@@ -60,6 +67,7 @@ function AjusteStock({ producto, onCerrar, onGuardado }: AjusteStockProps) {
   const [movimientos, setMovimientos] = useState<MovimientoStock[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
+  const { mensaje, avisar } = useSnackbar();
 
   useEffect(() => {
     let activo = true;
@@ -114,6 +122,7 @@ function AjusteStock({ producto, onCerrar, onGuardado }: AjusteStockProps) {
         nota,
       });
       setStockActual(nuevoStock);
+      avisar(`${config.texto} registrado · quedan ${nuevoStock} u.`);
       setCantidadTexto('');
       setNota('');
       setMovimientos(await listarMovimientosStock(db, producto.id));
@@ -128,81 +137,96 @@ function AjusteStock({ producto, onCerrar, onGuardado }: AjusteStockProps) {
   const stockBajo = esStockBajo({ stockActual, stockMinimo: producto.stockMinimo });
 
   return (
-    <View className="flex-1 bg-slate-50 dark:bg-zinc-950">
+    <View className="flex-1 bg-superficie">
       <SafeAreaView style={{ flex: 1 }}>
         <EncabezadoModal titulo="Stock" subtitulo={producto.nombre} onCerrar={onCerrar} />
 
-        <KeyboardAvoidingView
-          className="flex-1"
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <View className="gap-3 p-4">
-            <View className="flex-row items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900">
-              <View className="gap-0.5">
-                <Text className="text-xs text-slate-500 dark:text-zinc-400">Stock actual</Text>
+        <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <View className="gap-4 px-4 pb-2">
+            <View className="flex-row items-end justify-between">
+              <View>
+                <Text className="text-sm font-medium text-tinta-2">Stock actual</Text>
                 <Text
-                  className={`text-3xl font-extrabold ${
-                    stockBajo ? 'text-amber-700 dark:text-amber-400' : 'text-slate-900 dark:text-zinc-50'
-                  }`}>
-                  {stockActual} u.
+                  style={NumerosTabulares}
+                  className={`text-[44px] font-bold leading-[52px] ${stockBajo ? 'text-alerta-tinta' : 'text-tinta'}`}>
+                  {stockActual}
+                  <Text className="text-xl font-medium text-tinta-3"> u.</Text>
                 </Text>
               </View>
-              <Text className="text-xs text-slate-500 dark:text-zinc-400">
-                {producto.stockMinimo > 0 ? `Aviso con ≤ ${producto.stockMinimo} u.` : 'Sin mínimo'}
-              </Text>
+              <View className="items-end pb-2">
+                {stockBajo ? (
+                  <View className="rounded-full bg-alerta-suave px-3 py-1">
+                    <Text className="text-[13px] font-semibold text-alerta-tinta">Stock bajo</Text>
+                  </View>
+                ) : null}
+                <Text className="mt-1 text-sm text-tinta-2">
+                  {producto.stockMinimo > 0 ? `Aviso con ≤ ${producto.stockMinimo} u.` : 'Sin mínimo'}
+                </Text>
+              </View>
             </View>
 
-            <View className="flex-row gap-2">
-              {MODOS.map((m) => (
-                <View key={m.modo} className="flex-1">
-                  <Chip
-                    texto={m.texto}
-                    activo={modo === m.modo}
+            <View accessibilityRole="radiogroup" className="h-12 flex-row overflow-hidden rounded-full border border-linea">
+              {MODOS.map((m, i) => {
+                const activo = modo === m.modo;
+                return (
+                  <Pressable
+                    key={m.modo}
                     onPress={() => {
                       setModo(m.modo);
                       setCantidadTexto('');
                       setError(null);
                     }}
-                  />
-                </View>
-              ))}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: activo }}
+                    className={`flex-1 flex-row items-center justify-center gap-1.5 ${i > 0 ? 'border-l border-linea' : ''} ${
+                      activo ? 'bg-primario-suave' : 'active:bg-campo'
+                    }`}>
+                    {activo ? <Icono nombre={icono('checkmark', 'check')} color={Paleta.primarioTinta} tamano={18} /> : null}
+                    <Text className={`text-[15px] ${activo ? 'font-semibold text-primario-tinta' : 'font-medium text-tinta-2'}`}>
+                      {m.texto}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
 
-            <View className="gap-1">
-              <Text className="text-xs font-semibold text-slate-800 dark:text-zinc-200">
-                {config.etiqueta}
-              </Text>
-              <View className="flex-row items-center gap-2">
-                <Pressable
+            <View className="gap-1.5">
+              <Text className="text-sm font-medium text-tinta-2">{config.etiqueta}</Text>
+              <View className="flex-row items-center gap-3">
+                <BotonIcono
+                  icono={icono('minus', 'remove')}
+                  etiqueta="Restar una unidad"
+                  variante="tonal"
                   onPress={() => cambiarCantidad(-1)}
-                  accessibilityRole="button"
-                  accessibilityLabel="Restar una unidad"
-                  className="h-12 w-12 items-center justify-center rounded-xl border border-slate-200 bg-white active:opacity-75 dark:border-zinc-800 dark:bg-zinc-900">
-                  <Text className="text-2xl font-bold text-slate-900 dark:text-zinc-100">−</Text>
-                </Pressable>
-                <TextInput
-                  value={cantidadTexto}
-                  onChangeText={setCantidadTexto}
-                  placeholder="0"
-                  placeholderTextColor={paleta.placeholder}
-                  keyboardType="number-pad"
-                  maxLength={7}
-                  textAlign="center"
-                  className="min-h-[48px] flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xl font-bold text-slate-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                 />
-                <Pressable
+                <View className="min-w-0 flex-1">
+                  <TextInput
+                    value={cantidadTexto}
+                    onChangeText={setCantidadTexto}
+                    placeholder="0"
+                    placeholderTextColor={Paleta.tinta3}
+                    selectionColor={Paleta.primario}
+                    cursorColor={Paleta.primario}
+                    accessibilityLabel={config.etiqueta}
+                    keyboardType="number-pad"
+                    maxLength={7}
+                    textAlign="center"
+                    style={[NumerosTabulares, { textAlign: 'center' }]}
+                    className="h-14 w-full rounded-xl bg-campo px-3 text-2xl font-bold text-tinta"
+                  />
+                </View>
+                <BotonIcono
+                  icono={icono('plus', 'add')}
+                  etiqueta="Sumar una unidad"
+                  variante="tonal"
                   onPress={() => cambiarCantidad(1)}
-                  accessibilityRole="button"
-                  accessibilityLabel="Sumar una unidad"
-                  className="h-12 w-12 items-center justify-center rounded-xl border border-slate-200 bg-white active:opacity-75 dark:border-zinc-800 dark:bg-zinc-900">
-                  <Text className="text-2xl font-bold text-slate-900 dark:text-zinc-100">+</Text>
-                </Pressable>
+                />
               </View>
-              {delta !== null && delta !== 0 ? (
-                <Text className="text-xs font-semibold text-slate-600 dark:text-zinc-300">
-                  {stockActual} u. → {stockActual + delta} u. ({delta > 0 ? '+' : ''}
-                  {delta})
-                </Text>
-              ) : null}
+              <Text style={NumerosTabulares} className="min-h-[20px] text-sm text-tinta-2">
+                {delta !== null && delta !== 0
+                  ? `Queda en ${stockActual + delta} u. (${delta > 0 ? '+' : ''}${delta})`
+                  : ''}
+              </Text>
             </View>
 
             <Campo
@@ -215,36 +239,29 @@ function AjusteStock({ producto, onCerrar, onGuardado }: AjusteStockProps) {
 
             <TextoError mensaje={error} />
 
-            <BotonPrincipal
-              texto={guardando ? 'Registrando…' : 'Registrar movimiento'}
-              onPress={() => void handleRegistrar()}
-              deshabilitado={guardando}
-            />
+            <Boton texto="Registrar movimiento" onPress={() => void handleRegistrar()} cargando={guardando} />
           </View>
 
-          <Text className="px-4 pb-1.5 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-zinc-400">
-            Últimos movimientos
-          </Text>
+          <Text className="px-4 pb-1 pt-3 text-base font-semibold text-tinta">Últimos movimientos</Text>
           <FlatList
             className="flex-1"
-            contentContainerClassName="gap-1.5 px-4 pb-4"
+            contentContainerClassName="px-4 pb-4"
             data={movimientos}
             keyExtractor={(m) => String(m.id)}
             keyboardShouldPersistTaps="handled"
             ListEmptyComponent={
-              <Text className="py-3 text-center text-xs text-slate-500 dark:text-zinc-400">
-                Todavía no hay movimientos registrados.
-              </Text>
+              <Text className="py-3 text-[15px] text-tinta-2">Todavía no hay movimientos registrados.</Text>
             }
-            renderItem={({ item }) => <FilaMovimiento movimiento={item} />}
+            renderItem={({ item, index }) => <FilaMovimiento movimiento={item} primera={index === 0} />}
           />
         </KeyboardAvoidingView>
+        <Snackbar mensaje={mensaje} />
       </SafeAreaView>
     </View>
   );
 }
 
-function FilaMovimiento({ movimiento }: { movimiento: MovimientoStock }) {
+function FilaMovimiento({ movimiento, primera }: { movimiento: MovimientoStock; primera: boolean }) {
   const fecha = new Date(movimiento.creadoEn).toLocaleString('es-AR', {
     day: '2-digit',
     month: '2-digit',
@@ -253,25 +270,22 @@ function FilaMovimiento({ movimiento }: { movimiento: MovimientoStock }) {
   });
   const positivo = movimiento.cantidad > 0;
   return (
-    <View className="flex-row items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900">
+    <View className={`min-h-[60px] flex-row items-center gap-3 py-2.5 ${primera ? '' : 'border-t border-linea'}`}>
       <View className="flex-1 gap-0.5">
-        <Text className="text-xs font-semibold text-slate-900 dark:text-zinc-100">
-          {ETIQUETAS_MOVIMIENTO_STOCK[movimiento.tipo]}
-        </Text>
-        <Text numberOfLines={1} className="text-[11px] text-slate-500 dark:text-zinc-400">
+        <Text className="text-[15px] font-medium text-tinta">{ETIQUETAS_MOVIMIENTO_STOCK[movimiento.tipo]}</Text>
+        <Text numberOfLines={1} className="text-[13px] text-tinta-2">
           {fecha}
           {movimiento.nota ? ` · ${movimiento.nota}` : ''}
         </Text>
       </View>
-      <View className="items-end">
+      <View className="items-end gap-0.5">
         <Text
-          className={`text-sm font-bold ${
-            positivo ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'
-          }`}>
+          style={NumerosTabulares}
+          className={`text-base font-semibold ${positivo ? 'text-exito-tinta' : 'text-peligro-tinta'}`}>
           {positivo ? '+' : ''}
           {movimiento.cantidad}
         </Text>
-        <Text className="text-[11px] text-slate-500 dark:text-zinc-400">
+        <Text style={NumerosTabulares} className="text-[13px] text-tinta-2">
           queda {movimiento.stockResultante}
         </Text>
       </View>

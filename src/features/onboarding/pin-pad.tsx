@@ -1,6 +1,7 @@
-import { SymbolView } from 'expo-symbols';
-import { Pressable, Text, useColorScheme, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
+import { Icono, icono } from '@/components/ui';
+import { NumerosTabulares, Paleta } from '@/constants/theme';
 import { PIN_LENGTH } from '@/db';
 
 interface PinPadProps {
@@ -18,9 +19,6 @@ const KEYPAD_ROWS = [
 ] as const;
 
 export function PinPad({ value, onChange, disabled = false, hasError = false }: PinPadProps) {
-  const isDark = useColorScheme() === 'dark';
-  const iconColor = isDark ? '#F3F6F8' : '#11161A';
-
   const handleDigit = (digit: string) => {
     if (disabled || value.length >= PIN_LENGTH) {
       return;
@@ -36,27 +34,26 @@ export function PinPad({ value, onChange, disabled = false, hasError = false }: 
   };
 
   return (
-    <View className="w-full max-w-[320px] items-center gap-7">
+    <View className="w-full max-w-[320px] items-center gap-8">
       <View
-        className="flex-row items-center justify-center gap-4"
+        className="flex-row items-center justify-center gap-5"
         accessibilityLabel={`${value.length} de ${PIN_LENGTH} dígitos ingresados`}>
         {Array.from({ length: PIN_LENGTH }, (_, index) => {
-          const filled = index < value.length;
-          const dotClass = hasError
-            ? filled
-              ? 'border-red-600 bg-red-600 dark:border-red-400 dark:bg-red-400'
-              : 'border-red-600 bg-transparent dark:border-red-400'
-            : filled
-              ? 'border-emerald-700 bg-emerald-700 dark:border-emerald-400 dark:bg-emerald-400'
-              : 'border-slate-300 bg-transparent dark:border-zinc-700';
-
-          return <View key={index} className={`h-4 w-4 rounded-full border-2 ${dotClass}`} />;
+          const lleno = index < value.length;
+          const punto = hasError
+            ? lleno
+              ? 'bg-peligro'
+              : 'border-2 border-peligro'
+            : lleno
+              ? 'bg-primario'
+              : 'border-2 border-contorno';
+          return <View key={index} className={`h-3.5 w-3.5 rounded-full ${punto}`} />;
         })}
       </View>
 
-      <View className="w-full gap-3.5">
+      <View className="w-full gap-3">
         {KEYPAD_ROWS.map((row, rowIndex) => (
-          <View key={rowIndex} className="flex-row justify-between gap-3.5">
+          <View key={rowIndex} className="flex-row justify-between gap-3">
             {row.map((key) => {
               if (key === '') {
                 return <View key="spacer" className="h-16 flex-1" />;
@@ -71,14 +68,10 @@ export function PinPad({ value, onChange, disabled = false, hasError = false }: 
                     disabled={isDisabled}
                     accessibilityRole="button"
                     accessibilityLabel="Borrar dígito"
-                    className={`h-16 flex-1 items-center justify-center rounded-2xl border border-slate-200 bg-white active:bg-slate-100 dark:border-zinc-800 dark:bg-zinc-900 dark:active:bg-zinc-800 ${
-                      isDisabled ? 'opacity-40' : 'opacity-100'
+                    className={`h-16 flex-1 items-center justify-center rounded-2xl active:bg-campo ${
+                      isDisabled ? 'opacity-40' : ''
                     }`}>
-                    <SymbolView
-                      name={{ ios: 'delete.left', android: 'backspace', web: 'backspace' }}
-                      tintColor={iconColor}
-                      size={22}
-                    />
+                    <Icono nombre={icono('delete.left', 'backspace')} color={Paleta.tinta} tamano={26} />
                   </Pressable>
                 );
               }
@@ -90,10 +83,10 @@ export function PinPad({ value, onChange, disabled = false, hasError = false }: 
                   disabled={disabled}
                   accessibilityRole="button"
                   accessibilityLabel={`Dígito ${key}`}
-                  className={`h-16 flex-1 items-center justify-center rounded-2xl border border-slate-200 bg-white active:bg-slate-100 dark:border-zinc-800 dark:bg-zinc-900 dark:active:bg-zinc-800 ${
-                    disabled ? 'opacity-50' : 'opacity-100'
+                  className={`h-16 flex-1 items-center justify-center rounded-2xl bg-superficie active:bg-campo ${
+                    disabled ? 'opacity-50' : ''
                   }`}>
-                  <Text className="text-2xl font-bold tabular-nums text-slate-900 dark:text-zinc-100">
+                  <Text style={NumerosTabulares} className="text-[26px] font-semibold text-tinta">
                     {key}
                   </Text>
                 </Pressable>

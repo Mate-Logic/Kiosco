@@ -1,14 +1,16 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Boton, BotonIcono, Campo, Chip, EncabezadoModal, icono, TextoError } from '@/components/ui';
+import { NumerosTabulares } from '@/constants/theme';
 import {
   actualizarProducto,
   archivarProducto,
   crearProducto,
   useDatabase,
   type Producto,
-  type Rubro,
+  type Categoria,
 } from '@/db';
 import {
   calcularMargenPorcentaje,
@@ -18,23 +20,15 @@ import {
 } from '@/lib/dinero';
 
 import { BarcodeScannerModal } from './barcode-scanner-modal';
-import {
-  BotonIcono,
-  BotonPrincipal,
-  Campo,
-  Chip,
-  EncabezadoModal,
-  TextoError,
-} from './ui';
 
 interface ProductoFormModalProps {
   visible: boolean;
   /** `null` para crear un producto nuevo. */
   producto: Producto | null;
   codigoInicial?: string | null;
-  rubros: Rubro[];
+  categorias: Categoria[];
   onCerrar: () => void;
-  onGuardado: () => void;
+  onGuardado: (resultado: 'creado' | 'actualizado' | 'eliminado') => void;
   onAjustarStock: (producto: Producto) => void;
   onDismiss?: () => void;
 }
@@ -57,7 +51,7 @@ type FormularioProps = Omit<ProductoFormModalProps, 'visible' | 'onDismiss'>;
 function FormularioProducto({
   producto,
   codigoInicial,
-  rubros,
+  categorias,
   onCerrar,
   onGuardado,
   onAjustarStock,
@@ -67,7 +61,7 @@ function FormularioProducto({
 
   const [nombre, setNombre] = useState(producto?.nombre ?? '');
   const [codigo, setCodigo] = useState(producto?.codigoBarras ?? codigoInicial ?? '');
-  const [rubroId, setRubroId] = useState<number | null>(producto?.rubroId ?? null);
+  const [categoriaId, setCategoriaId] = useState<number | null>(producto?.categoriaId ?? null);
   const [costoTexto, setCostoTexto] = useState(
     producto && producto.precioCostoCentavos > 0
       ? centavosATextoEditable(producto.precioCostoCentavos)
@@ -113,7 +107,7 @@ function FormularioProducto({
     const datos = {
       nombre,
       codigoBarras: codigo,
-      rubroId,
+      categoriaId,
       precioCostoCentavos: costo,
       precioVentaCentavos: venta,
       stockMinimo,
@@ -123,10 +117,11 @@ function FormularioProducto({
     try {
       if (esNuevo) {
         await crearProducto(db, { ...datos, stockInicial });
+        onGuardado('creado');
       } else {
         await actualizarProducto(db, producto.id, datos);
+        onGuardado('actualizado');
       }
-      onGuardado();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo guardar el producto.');
     } finally {
@@ -145,7 +140,7 @@ function FormularioProducto({
     setGuardando(true);
     try {
       await archivarProducto(db, producto.id);
-      onGuardado();
+      onGuardado('eliminado');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo eliminar el producto.');
       setGuardando(false);
@@ -153,21 +148,15 @@ function FormularioProducto({
   };
 
   return (
-    <View className="flex-1 bg-slate-50 dark:bg-zinc-950">
-      <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom', 'left', 'right']}>
-        <EncabezadoModal
-          titulo={esNuevo ? 'Nuevo producto' : 'Editar producto'}
-          subtitulo={esNuevo ? 'Los precios se cargan en pesos' : producto.nombre}
-          onCerrar={onCerrar}
-        />
+    <View className="flex-1 bg-superficie">
+      <SafeAreaView style={{ flex: 1 }}>
+        <EncabezadoModal titulo={esNuevo ? 'Nuevo producto' : 'Editar producto'} onCerrar={onCerrar} />
 
-        <KeyboardAvoidingView
-          className="flex-1"
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           {/* Scroll solo como respaldo con el teclado abierto o pantallas chicas. */}
           <ScrollView
             className="flex-1"
-            contentContainerClassName="gap-3 p-4"
+            contentContainerClassName="gap-4 px-4 pb-4 pt-1"
             keyboardShouldPersistTaps="handled">
             <Campo
               etiqueta="Nombre"
@@ -188,69 +177,70 @@ function FormularioProducto({
               maxLength={48}
               accesorio={
                 <BotonIcono
-                  icono={{ ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' }}
+                  icono={icono('barcode.viewfinder', 'barcode_scanner')}
                   etiqueta="Escanear código de barras"
+                  variante="tonal"
                   onPress={() => setEscaneando(true)}
                 />
               }
             />
 
-            <View className="gap-1">
-              <Text className="text-xs font-semibold text-slate-800 dark:text-zinc-200">Rubro</Text>
+            <View className="gap-1.5">
+              <Text className="text-sm font-medium text-tinta-2">Categoría</Text>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
-                contentContainerClassName="gap-2">
-                <Chip texto="Sin rubro" activo={rubroId === null} onPress={() => setRubroId(null)} />
-                {rubros.map((rubro) => (
+                className="-mx-4"
+                contentContainerClassName="gap-2 px-4 py-1">
+                <Chip texto="Sin categoría" activo={categoriaId === null} onPress={() => setCategoriaId(null)} />
+                {categorias.map((categoria) => (
                   <Chip
-                    key={rubro.id}
-                    texto={rubro.nombre}
-                    activo={rubroId === rubro.id}
-                    onPress={() => setRubroId(rubro.id)}
+                    key={categoria.id}
+                    texto={categoria.nombre}
+                    activo={categoriaId === categoria.id}
+                    onPress={() => setCategoriaId(categoria.id)}
                   />
                 ))}
               </ScrollView>
             </View>
 
-            <View className="flex-row gap-2.5">
-              <Campo
-                className="flex-1"
-                etiqueta="Precio de costo ($)"
-                value={costoTexto}
-                onChangeText={setCostoTexto}
-                placeholder="Opcional"
-                keyboardType="decimal-pad"
-              />
-              <Campo
-                className="flex-1"
-                etiqueta="Precio de venta ($)"
-                value={ventaTexto}
-                onChangeText={setVentaTexto}
-                placeholder="Ej. 1500"
-                keyboardType="decimal-pad"
-              />
+            <View className="gap-1.5">
+              <View className="flex-row gap-3">
+                <Campo
+                  className="flex-1"
+                  etiqueta="Costo"
+                  prefijo="$"
+                  value={costoTexto}
+                  onChangeText={setCostoTexto}
+                  placeholder="Opcional"
+                  keyboardType="decimal-pad"
+                />
+                <Campo
+                  className="flex-1"
+                  etiqueta="Precio de venta"
+                  prefijo="$"
+                  value={ventaTexto}
+                  onChangeText={setVentaTexto}
+                  placeholder="1500"
+                  keyboardType="decimal-pad"
+                />
+              </View>
+              {margen !== null ? (
+                <Text
+                  className={`text-sm font-medium ${margen < 0 ? 'text-peligro-tinta' : 'text-tinta-2'}`}>
+                  {margen < 0
+                    ? `El precio de venta está ${Math.abs(margen)} % por debajo del costo.`
+                    : `Margen sobre el costo: ${margen} %`}
+                </Text>
+              ) : null}
             </View>
 
-            {margen !== null ? (
-              <Text
-                className={`text-xs font-semibold ${
-                  margen < 0
-                    ? 'text-red-700 dark:text-red-400'
-                    : 'text-emerald-700 dark:text-emerald-400'
-                }`}>
-                {margen < 0
-                  ? `Ojo: el precio de venta está ${Math.abs(margen)} % por debajo del costo.`
-                  : `Margen sobre el costo: ${margen} %`}
-              </Text>
-            ) : null}
-
-            <View className="flex-row items-end gap-2.5">
+            <View className="flex-row items-start gap-3">
               {esNuevo ? (
                 <Campo
                   className="flex-1"
-                  etiqueta="Stock inicial (u.)"
+                  etiqueta="Stock inicial"
                   value={stockInicialTexto}
                   onChangeText={setStockInicialTexto}
                   placeholder="0"
@@ -258,16 +248,18 @@ function FormularioProducto({
                   maxLength={7}
                 />
               ) : (
-                <View className="flex-1 gap-1">
-                  <Text className="text-xs font-semibold text-slate-800 dark:text-zinc-200">
-                    Stock actual
-                  </Text>
-                  <BotonPrincipal
-                    variante="neutro"
-                    texto={`${producto.stockActual} u. · Ajustar`}
+                <View className="flex-1 gap-1.5">
+                  <Text className="text-sm font-medium text-tinta-2">Stock actual</Text>
+                  <Pressable
                     onPress={() => onAjustarStock(producto)}
-                    className="min-h-[42px] rounded-lg"
-                  />
+                    accessibilityRole="button"
+                    accessibilityLabel={`Stock actual ${producto.stockActual} unidades. Ajustar`}
+                    className="min-h-[52px] flex-row items-center justify-between rounded-xl bg-campo px-4 active:bg-campo-presionado">
+                    <Text style={NumerosTabulares} className="text-base font-semibold text-tinta">
+                      {producto.stockActual} u.
+                    </Text>
+                    <Text className="text-base font-semibold text-primario">Ajustar</Text>
+                  </Pressable>
                 </View>
               )}
               <Campo
@@ -284,21 +276,20 @@ function FormularioProducto({
             <TextoError mensaje={error} />
           </ScrollView>
 
-          <View className="flex-row gap-2.5 border-t border-slate-200 px-4 py-3 dark:border-zinc-800">
+          <View className="flex-row gap-3 px-4 pb-3 pt-2">
             {!esNuevo ? (
-              <BotonPrincipal
+              <Boton
                 variante="peligro"
-                texto={confirmarBaja ? '¿Confirmar?' : 'Eliminar'}
+                texto={confirmarBaja ? '¿Eliminar?' : 'Eliminar'}
                 onPress={() => void handleBaja()}
                 deshabilitado={guardando}
-                className="flex-1"
               />
             ) : null}
-            <BotonPrincipal
-              texto={guardando ? 'Guardando…' : esNuevo ? 'Agregar producto' : 'Guardar cambios'}
+            <Boton
+              texto={esNuevo ? 'Agregar producto' : 'Guardar cambios'}
               onPress={() => void handleGuardar()}
-              deshabilitado={guardando}
-              className="flex-[2]"
+              cargando={guardando}
+              className="flex-1"
             />
           </View>
         </KeyboardAvoidingView>
