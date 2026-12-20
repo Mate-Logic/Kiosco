@@ -1,139 +1,30 @@
-import { useState } from 'react';
-import { Modal, Text, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Boton, BotonIcono, EncabezadoModal, Icono, icono, Monto } from '@/components/ui';
+import { Paleta } from '@/constants/theme';
+import { buscarProductoPorCodigo, listarCategorias, listarProductos, normalizarCodigoBarras, registrarVenta, useDatabase, type Categoria, type ItemVenta, type MedioPago, type Producto } from '@/db';
+import { BarcodeScannerModal, ProductoFormModal } from '@/features/productos';
 
-import { BotonIcono, FilaAccion, FilaDato, icono, Superficie } from '@/components/ui';
-import { BottomTabInset, NumerosTabulares, Paleta } from '@/constants/theme';
-import { formatearCuit, useKioskConfig } from '@/db';
-import {
-  formatearPesosARS,
-  MonotributoCareModal,
-  OnboardingScreen,
-  REFERENCIA_CATEGORIAS_MONOTRIBUTO,
-  TermsModal,
-} from '@/features/onboarding';
-
-export default function HomeScreen() {
-  const { config, lockApp } = useKioskConfig();
-  const [editandoConfig, setEditandoConfig] = useState(false);
-  const [mostrarTerminos, setMostrarTerminos] = useState(false);
-  const [mostrarCuidados, setMostrarCuidados] = useState(false);
-
-  if (!config) {
-    return null;
-  }
-
-  const esMonotributista = config.regimenFiscal === 'monotributista';
-  const referencia = config.monotributoCategoria
-    ? REFERENCIA_CATEGORIAS_MONOTRIBUTO[config.monotributoCategoria]
-    : null;
-
-  const fechaAceptacion = new Date(config.aceptoEn).toLocaleDateString('es-AR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
-
-  const subtitulo = esMonotributista
-    ? config.monotributoCategoria
-      ? `Monotributista · Categoría ${config.monotributoCategoria}`
-      : 'Monotributista'
-    : 'Informal · 100% offline';
-
-  return (
-    <View className="flex-1 bg-fondo">
-      <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
-        <View
-          className="w-full max-w-[800px] flex-1 gap-6 self-center px-4 pt-2"
-          style={{ paddingBottom: BottomTabInset + 16 }}>
-          <View className="flex-row items-center gap-1">
-            <View className="flex-1">
-              <Text numberOfLines={1} className="text-[28px] font-bold leading-[34px] tracking-tight text-tinta">
-                {config.nombreKiosco}
-              </Text>
-              <Text className="text-[15px] text-tinta-2">{subtitulo}</Text>
-            </View>
-            <BotonIcono
-              icono={icono('pencil', 'edit')}
-              etiqueta="Editar datos del kiosco"
-              onPress={() => setEditandoConfig(true)}
-            />
-            <BotonIcono
-              icono={icono('lock.fill', 'lock')}
-              etiqueta="Bloquear aplicación con PIN"
-              onPress={lockApp}
-            />
-          </View>
-
-          <View className="gap-2">
-            <Text className="px-1 text-sm font-medium text-tinta-2">Datos del kiosco</Text>
-            <Superficie className="overflow-hidden">
-              <FilaDato primera etiqueta="Régimen" valor={esMonotributista ? 'Monotributista' : 'Informal'} />
-              {esMonotributista ? (
-                <>
-                  <FilaDato etiqueta="Titular" valor={config.monotributoTitular ?? 'Sin cargar'} />
-                  <FilaDato
-                    etiqueta="CUIT / CUIL"
-                    valor={config.monotributoCuit ? formatearCuit(config.monotributoCuit) : 'Sin cargar'}
-                  />
-                  <FilaDato
-                    etiqueta="Categoría"
-                    valor={config.monotributoCategoria ? config.monotributoCategoria : 'Sin definir'}
-                  />
-                  {referencia ? (
-                    <FilaDato etiqueta="Tope anual orientativo">
-                      <Text style={NumerosTabulares} className="text-[15px] font-semibold text-tinta">
-                        {formatearPesosARS(referencia.topeAnualOrientativoARS)}
-                      </Text>
-                    </FilaDato>
-                  ) : null}
-                </>
-              ) : null}
-              <FilaDato etiqueta="Términos aceptados" valor={`v${config.terminosVersion} · ${fechaAceptacion}`} />
-            </Superficie>
-          </View>
-
-          <View className="gap-2">
-            <Text className="px-1 text-sm font-medium text-tinta-2">Ayuda y legal</Text>
-            <Superficie className="overflow-hidden">
-              {esMonotributista ? (
-                <FilaAccion
-                  primera
-                  texto="Cuidados del Monotributo"
-                  icono={icono('exclamationmark.triangle.fill', 'warning')}
-                  colorIcono={Paleta.alertaTinta}
-                  onPress={() => setMostrarCuidados(true)}
-                />
-              ) : null}
-              <FilaAccion
-                primera={!esMonotributista}
-                texto="Términos y Condiciones"
-                icono={icono('doc.text', 'description')}
-                onPress={() => setMostrarTerminos(true)}
-              />
-            </Superficie>
-          </View>
-        </View>
-      </SafeAreaView>
-
-      <Modal
-        visible={editandoConfig}
-        animationType="slide"
-        presentationStyle="fullScreen"
-        onRequestClose={() => setEditandoConfig(false)}>
-        <OnboardingScreen
-          initialConfig={config}
-          onComplete={() => setEditandoConfig(false)}
-          onCancel={() => setEditandoConfig(false)}
-        />
-      </Modal>
-
-      <TermsModal visible={mostrarTerminos} onClose={() => setMostrarTerminos(false)} />
-      <MonotributoCareModal
-        visible={mostrarCuidados}
-        categoria={config.monotributoCategoria}
-        onClose={() => setMostrarCuidados(false)}
-      />
-    </View>
-  );
+const MEDIOS: { id: MedioPago; titulo: string }[] = [{id:'efectivo',titulo:'Efectivo'},{id:'debito',titulo:'Débito'},{id:'credito',titulo:'Crédito'},{id:'transferencia',titulo:'Transferencia'}];
+export default function VentaScreen() {
+ const db=useDatabase(); const [productos,setProductos]=useState<Producto[]>([]); const [categorias,setCategorias]=useState<Categoria[]>([]); const [query,setQuery]=useState(''); const [items,setItems]=useState<ItemVenta[]>([]); const [scanner,setScanner]=useState(false); const [form,setForm]=useState(false); const [codigo,setCodigo]=useState<string|null>(null); const [cobro,setCobro]=useState(false); const [medio,setMedio]=useState<MedioPago>('efectivo'); const [error,setError]=useState(''); const [hecho,setHecho]=useState(false);
+ const cargar=async()=>{setProductos(await listarProductos(db));setCategorias(await listarCategorias(db));};
+ useFocusEffect(useCallback(()=>{void Promise.resolve().then(async()=>{setProductos(await listarProductos(db));setCategorias(await listarCategorias(db))})},[db]));
+ const filtrados=productos.filter(p=>p.nombre.toLowerCase().includes(query.trim().toLowerCase()));
+ const total=items.reduce((s,i)=>s+i.producto.precioVentaCentavos*i.cantidad,0);
+ const agregar=(p:Producto)=>{setItems(prev=>{const x=prev.find(i=>i.producto.id===p.id); return x?prev.map(i=>i.producto.id===p.id?{...i,cantidad:i.cantidad+1}:i):[...prev,{producto:p,cantidad:1}]});setQuery('');};
+ const scan=async(raw:string)=>{const c=normalizarCodigoBarras(raw);if(!c)return; const p=await buscarProductoPorCodigo(db,c); if(p)agregar(p);else {setCodigo(c);await cargar();setForm(true)}};
+ const finalizar=async()=>{try{await registrarVenta(db,items,medio);setItems([]);setCobro(false);setHecho(true);setError('');await cargar()}catch(e){setError(e instanceof Error?e.message:'No se pudo registrar la venta.')}};
+ return <View className="flex-1 bg-fondo"><SafeAreaView edges={['top','left','right']} className="flex-1"><View className="flex-1 self-center w-full max-w-[800px] px-4 pt-2"><View className="flex-row items-center"><View className="flex-1"><Text className="text-[28px] font-bold text-tinta">Venta</Text><Text className="text-[15px] text-tinta-2">Escaneá o buscá un producto</Text></View><BotonIcono icono={icono('barcode.viewfinder','barcode_scanner')} etiqueta="Escanear producto" variante="tonal" onPress={()=>setScanner(true)}/></View>
+ <View className="mt-4 h-12 flex-row items-center rounded-xl bg-campo px-4"><TextInput value={query} onChangeText={setQuery} placeholder="Buscar por nombre" placeholderTextColor={Paleta.tinta3} className="flex-1 text-base text-tinta"/></View>
+ {query.trim()?<FlatList className="mt-2 max-h-48" data={filtrados} keyExtractor={p=>String(p.id)} keyboardShouldPersistTaps="handled" renderItem={({item})=><Pressable onPress={()=>agregar(item)} className="min-h-14 flex-row items-center justify-between border-b border-linea px-2"><Text className="flex-1 text-base text-tinta">{item.nombre}</Text><Monto centavos={item.precioVentaCentavos}/></Pressable>}/>:null}
+ <FlatList className="mt-3 flex-1" data={items} keyExtractor={i=>String(i.producto.id)} ListEmptyComponent={<Text className="pt-8 text-center text-base text-tinta-2">Todavía no agregaste productos</Text>} renderItem={({item})=><View className="min-h-[64px] flex-row items-center gap-2 border-b border-linea"><View className="min-w-0 flex-1"><Text numberOfLines={2} className="text-base font-semibold leading-5 text-tinta">{item.producto.nombre}</Text><Text className="text-sm text-tinta-2">{item.cantidad} × ${((item.producto.precioVentaCentavos/100).toLocaleString('es-AR',{minimumFractionDigits:2}))}</Text></View><View className="shrink-0"><Monto centavos={item.producto.precioVentaCentavos*item.cantidad}/></View><Pressable accessibilityRole="button" accessibilityLabel={`Quitar ${item.producto.nombre}`} onPress={()=>setItems(x=>x.filter(v=>v.producto.id!==item.producto.id))} className="ml-2 h-12 w-12 items-center justify-center"><Icono nombre={icono('xmark','close')} color={Paleta.tinta2}/></Pressable></View>}/>
+ {error?<Text className="py-2 text-base text-peligro-tinta">{error}</Text>:null}{hecho?<Text className="py-2 text-base text-exito-tinta">Venta registrada</Text>:null}
+ <View className="gap-3 py-3"><View className="flex-row items-center justify-between"><Text className="text-xl font-semibold text-tinta">Total</Text><Monto centavos={total}/></View><Boton texto="Cobrar" onPress={()=>{setError('');setCobro(true)}} deshabilitado={!items.length}/></View></View></SafeAreaView>
+ <BarcodeScannerModal visible={scanner} onCerrar={()=>setScanner(false)} onEscaneado={c=>{setScanner(false);void scan(c)}} titulo="Escanear para vender"/>
+ <ProductoFormModal visible={form} producto={null} codigoInicial={codigo} categorias={categorias} onCerrar={()=>setForm(false)} onAjustarStock={()=>{}} onGuardado={async()=>{setForm(false);if(codigo){const p=await buscarProductoPorCodigo(db,codigo);if(p)agregar(p)}await cargar()}}/>
+ <Modal visible={cobro} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setCobro(false)}><SafeAreaView className="flex-1 bg-fondo"><View className="flex-1 px-4"><EncabezadoModal titulo="Cobrar venta" onCerrar={()=>setCobro(false)}/><View className="mt-4 flex-row items-center justify-between"><Text className="text-base text-tinta-2">Total a cobrar</Text><Monto centavos={total}/></View><Text className="mb-2 mt-6 text-base font-semibold text-tinta">Medio de pago</Text>{MEDIOS.map(m=><Pressable key={m.id} onPress={()=>setMedio(m.id)} className={`mb-2 min-h-12 flex-row items-center rounded-xl px-4 ${medio===m.id?'bg-primario-suave':'bg-superficie'}`}><Text className="flex-1 text-base text-tinta">{m.titulo}</Text>{medio===m.id?<Text className="font-bold text-primario">✓</Text>:null}</Pressable>)}<View className="mt-auto pb-4"><Boton texto="Registrar cobro" onPress={()=>void finalizar()}/></View></View></SafeAreaView></Modal>
+ </View>
 }
