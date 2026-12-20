@@ -109,6 +109,31 @@ export const MIGRATIONS: readonly DatabaseMigration[] = [
       }
     },
   },
+  {
+    version: 3,
+    name: '003_ventas',
+    up: async (db) => {
+      await db.execAsync(`
+        CREATE TABLE ventas (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          total_centavos INTEGER NOT NULL CHECK (total_centavos > 0),
+          medio_pago TEXT NOT NULL CHECK (medio_pago IN ('efectivo','debito','credito','transferencia')),
+          creado_en TEXT NOT NULL
+        );
+        CREATE TABLE venta_items (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          venta_id INTEGER NOT NULL REFERENCES ventas(id) ON DELETE CASCADE,
+          producto_id INTEGER NOT NULL REFERENCES productos(id),
+          nombre_producto TEXT NOT NULL,
+          cantidad INTEGER NOT NULL CHECK (cantidad > 0),
+          precio_unitario_centavos INTEGER NOT NULL CHECK (precio_unitario_centavos > 0),
+          subtotal_centavos INTEGER NOT NULL CHECK (subtotal_centavos > 0)
+        );
+        CREATE INDEX idx_ventas_fecha ON ventas(creado_en);
+        CREATE INDEX idx_venta_items_venta ON venta_items(venta_id);
+      `);
+    },
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION =

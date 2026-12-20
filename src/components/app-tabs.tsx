@@ -15,7 +15,17 @@ export default function AppTabs() {
         selected: { color: Paleta.primarioTinta, fontSize: 13, fontWeight: '600' },
       }}>
       <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Inicio</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Venta</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="cart.fill" md="point_of_sale" />
+      </NativeTabs.Trigger>
+
+      <NativeTabs.Trigger name="resumen">
+        <NativeTabs.Trigger.Label>Resumen</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="chart.bar.fill" md="bar_chart" />
+      </NativeTabs.Trigger>
+
+      <NativeTabs.Trigger name="inicio">
+        <NativeTabs.Trigger.Label>Kiosco</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="house.fill" md="home" />
       </NativeTabs.Trigger>
 

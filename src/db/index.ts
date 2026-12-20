@@ -48,3 +48,4 @@ export {
   type TipoMovimientoStock,
 } from './productos';
 export { DatabaseProvider } from './provider';
+export { registrarVenta, resumenVentas, resumenVentasHoy, type ItemVenta, type MedioPago, type ResumenVentas, type PeriodoResumen } from './ventas';
