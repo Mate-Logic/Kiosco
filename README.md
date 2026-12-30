@@ -74,7 +74,7 @@
 
 ### Requisitos
 
-- [Bun](https://bun.sh) instalado.
+- [Bun](https://bun.sh) 1.5.0 o superior (`bun upgrade`).
 - Un teléfono Android con [**Expo Go**](https://expo.dev/go) en la misma red Wi-Fi.
 
 ### Pasos
@@ -98,7 +98,7 @@ Escaneá el código QR desde **Expo Go** en tu Android. Si tu red bloquea conexi
 ### Validaciones locales
 
 ```bash
-bunx tsc --noEmit   # Verificación de tipos TypeScript
+bun check   # Verificación de tipos TypeScript
 bunx expo lint      # Linter de Expo / ESLint
 ```
 
@@ -140,7 +140,7 @@ Este repositorio mantiene `main` protegida (solo se integra vía Pull Request co
    bunx @expo/agent-cli@latest install
    ```
 2. Escribí todos los commits siguiendo **Conventional Commits en español** (ej. `feat(ventas): agregar cálculo de vuelto en efectivo`).
-3. Validá con `bunx tsc --noEmit` y `bunx expo lint`, subí tu rama y abrí un Pull Request contra `main`.
+3. Validá con `bun check` y `bunx expo lint`, subí tu rama y abrí un Pull Request contra `main`.
 
 Más detalles de arquitectura y convenciones en [`AGENTS.md`](./AGENTS.md).
 

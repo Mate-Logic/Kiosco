@@ -94,7 +94,7 @@ jobs:
         run: printf '/// <reference types="expo/types" />\n' > expo-env.d.ts
 
       - name: Ejecutar typecheck
-        run: bunx tsc --noEmit
+        run: bun check
 
       - name: Ejecutar lint
         run: bunx expo lint
