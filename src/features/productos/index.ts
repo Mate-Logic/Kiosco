@@ -1,4 +1,4 @@
-export { BarcodeScannerModal } from './barcode-scanner-modal';
+export { BarcodeScannerModal, VistaEscaner } from './barcode-scanner-modal';
 export { ProductoFormModal } from './producto-form-modal';
 export { ProductosScreen } from './productos-screen';
 export { CategoriasModal } from './categorias-modal';

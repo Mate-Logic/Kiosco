@@ -1,30 +1,362 @@
-import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { FlatList, Modal, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Boton, BotonIcono, EncabezadoModal, Icono, icono, Monto } from '@/components/ui';
-import { Paleta } from '@/constants/theme';
-import { buscarProductoPorCodigo, listarCategorias, listarProductos, normalizarCodigoBarras, registrarVenta, useDatabase, type Categoria, type ItemVenta, type MedioPago, type Producto } from '@/db';
-import { BarcodeScannerModal, ProductoFormModal } from '@/features/productos';
 
-const MEDIOS: { id: MedioPago; titulo: string }[] = [{id:'efectivo',titulo:'Efectivo'},{id:'debito',titulo:'Débito'},{id:'credito',titulo:'Crédito'},{id:'transferencia',titulo:'Transferencia'}];
+import {
+  Boton,
+  BotonIcono,
+  Buscador,
+  EncabezadoModal,
+  Icono,
+  icono,
+  Monto,
+  Snackbar,
+  Superficie,
+  TextoError,
+  useSnackbar,
+} from '@/components/ui';
+import { BottomTabInset, NumerosTabulares, Paleta } from '@/constants/theme';
+import {
+  buscarProductoPorCodigo,
+  listarCategorias,
+  listarProductos,
+  normalizarCodigoBarras,
+  registrarVenta,
+  useDatabase,
+  type Categoria,
+  type ItemVenta,
+  type MedioPago,
+  type Producto,
+} from '@/db';
+import { BarcodeScannerModal, ProductoFormModal } from '@/features/productos';
+import { useAccionTrasCerrarModal } from '@/hooks/use-accion-tras-cerrar-modal';
+import { formatearCentavos } from '@/lib/dinero';
+import { normalizarTexto } from '@/lib/texto';
+
+const MEDIOS: { id: MedioPago; titulo: string }[] = [
+  { id: 'efectivo', titulo: 'Efectivo' },
+  { id: 'debito', titulo: 'Débito' },
+  { id: 'credito', titulo: 'Crédito' },
+  { id: 'transferencia', titulo: 'Transferencia' },
+];
+
 export default function VentaScreen() {
- const db=useDatabase(); const [productos,setProductos]=useState<Producto[]>([]); const [categorias,setCategorias]=useState<Categoria[]>([]); const [query,setQuery]=useState(''); const [items,setItems]=useState<ItemVenta[]>([]); const [scanner,setScanner]=useState(false); const [form,setForm]=useState(false); const [codigo,setCodigo]=useState<string|null>(null); const [cobro,setCobro]=useState(false); const [medio,setMedio]=useState<MedioPago>('efectivo'); const [error,setError]=useState(''); const [hecho,setHecho]=useState(false);
- const cargar=async()=>{setProductos(await listarProductos(db));setCategorias(await listarCategorias(db));};
- useFocusEffect(useCallback(()=>{void Promise.resolve().then(async()=>{setProductos(await listarProductos(db));setCategorias(await listarCategorias(db))})},[db]));
- const filtrados=productos.filter(p=>p.nombre.toLowerCase().includes(query.trim().toLowerCase()));
- const total=items.reduce((s,i)=>s+i.producto.precioVentaCentavos*i.cantidad,0);
- const agregar=(p:Producto)=>{setItems(prev=>{const x=prev.find(i=>i.producto.id===p.id); return x?prev.map(i=>i.producto.id===p.id?{...i,cantidad:i.cantidad+1}:i):[...prev,{producto:p,cantidad:1}]});setQuery('');};
- const scan=async(raw:string)=>{const c=normalizarCodigoBarras(raw);if(!c)return; const p=await buscarProductoPorCodigo(db,c); if(p)agregar(p);else {setCodigo(c);await cargar();setForm(true)}};
- const finalizar=async()=>{try{await registrarVenta(db,items,medio);setItems([]);setCobro(false);setHecho(true);setError('');await cargar()}catch(e){setError(e instanceof Error?e.message:'No se pudo registrar la venta.')}};
- return <View className="flex-1 bg-fondo"><SafeAreaView edges={['top','left','right']} className="flex-1"><View className="flex-1 self-center w-full max-w-[800px] px-4 pt-2"><View className="flex-row items-center"><View className="flex-1"><Text className="text-[28px] font-bold text-tinta">Venta</Text><Text className="text-[15px] text-tinta-2">Escaneá o buscá un producto</Text></View><BotonIcono icono={icono('barcode.viewfinder','barcode_scanner')} etiqueta="Escanear producto" variante="tonal" onPress={()=>setScanner(true)}/></View>
- <View className="mt-4 h-12 flex-row items-center rounded-xl bg-campo px-4"><TextInput value={query} onChangeText={setQuery} placeholder="Buscar por nombre" placeholderTextColor={Paleta.tinta3} className="flex-1 text-base text-tinta"/></View>
- {query.trim()?<FlatList className="mt-2 max-h-48" data={filtrados} keyExtractor={p=>String(p.id)} keyboardShouldPersistTaps="handled" renderItem={({item})=><Pressable onPress={()=>agregar(item)} className="min-h-14 flex-row items-center justify-between border-b border-linea px-2"><Text className="flex-1 text-base text-tinta">{item.nombre}</Text><Monto centavos={item.precioVentaCentavos}/></Pressable>}/>:null}
- <FlatList className="mt-3 flex-1" data={items} keyExtractor={i=>String(i.producto.id)} ListEmptyComponent={<Text className="pt-8 text-center text-base text-tinta-2">Todavía no agregaste productos</Text>} renderItem={({item})=><View className="min-h-[64px] flex-row items-center gap-2 border-b border-linea"><View className="min-w-0 flex-1"><Text numberOfLines={2} className="text-base font-semibold leading-5 text-tinta">{item.producto.nombre}</Text><Text className="text-sm text-tinta-2">{item.cantidad} × ${((item.producto.precioVentaCentavos/100).toLocaleString('es-AR',{minimumFractionDigits:2}))}</Text></View><View className="shrink-0"><Monto centavos={item.producto.precioVentaCentavos*item.cantidad}/></View><Pressable accessibilityRole="button" accessibilityLabel={`Quitar ${item.producto.nombre}`} onPress={()=>setItems(x=>x.filter(v=>v.producto.id!==item.producto.id))} className="ml-2 h-12 w-12 items-center justify-center"><Icono nombre={icono('xmark','close')} color={Paleta.tinta2}/></Pressable></View>}/>
- {error?<Text className="py-2 text-base text-peligro-tinta">{error}</Text>:null}{hecho?<Text className="py-2 text-base text-exito-tinta">Venta registrada</Text>:null}
- <View className="gap-3 py-3"><View className="flex-row items-center justify-between"><Text className="text-xl font-semibold text-tinta">Total</Text><Monto centavos={total}/></View><Boton texto="Cobrar" onPress={()=>{setError('');setCobro(true)}} deshabilitado={!items.length}/></View></View></SafeAreaView>
- <BarcodeScannerModal visible={scanner} onCerrar={()=>setScanner(false)} onEscaneado={c=>{setScanner(false);void scan(c)}} titulo="Escanear para vender"/>
- <ProductoFormModal visible={form} producto={null} codigoInicial={codigo} categorias={categorias} onCerrar={()=>setForm(false)} onAjustarStock={()=>{}} onGuardado={async()=>{setForm(false);if(codigo){const p=await buscarProductoPorCodigo(db,codigo);if(p)agregar(p)}await cargar()}}/>
- <Modal visible={cobro} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setCobro(false)}><SafeAreaView className="flex-1 bg-fondo"><View className="flex-1 px-4"><EncabezadoModal titulo="Cobrar venta" onCerrar={()=>setCobro(false)}/><View className="mt-4 flex-row items-center justify-between"><Text className="text-base text-tinta-2">Total a cobrar</Text><Monto centavos={total}/></View><Text className="mb-2 mt-6 text-base font-semibold text-tinta">Medio de pago</Text>{MEDIOS.map(m=><Pressable key={m.id} onPress={()=>setMedio(m.id)} className={`mb-2 min-h-12 flex-row items-center rounded-xl px-4 ${medio===m.id?'bg-primario-suave':'bg-superficie'}`}><Text className="flex-1 text-base text-tinta">{m.titulo}</Text>{medio===m.id?<Text className="font-bold text-primario">✓</Text>:null}</Pressable>)}<View className="mt-auto pb-4"><Boton texto="Registrar cobro" onPress={()=>void finalizar()}/></View></View></SafeAreaView></Modal>
- </View>
+  const db = useDatabase();
+  const { programar, ejecutarPendiente } = useAccionTrasCerrarModal();
+  const { mensaje, avisar } = useSnackbar();
+
+  const [productos, setProductos] = useState<Producto[]>([]);
+  const [categorias, setCategorias] = useState<Categoria[]>([]);
+  const [busqueda, setBusqueda] = useState('');
+  const [items, setItems] = useState<ItemVenta[]>([]);
+  const [escanerVisible, setEscanerVisible] = useState(false);
+  const [formVisible, setFormVisible] = useState(false);
+  const [codigoPendiente, setCodigoPendiente] = useState<string | null>(null);
+  const [cobroVisible, setCobroVisible] = useState(false);
+  const [medio, setMedio] = useState<MedioPago>('efectivo');
+  const [cobrando, setCobrando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const cargar = useCallback(async () => {
+    try {
+      const [nuevosProductos, nuevasCategorias] = await Promise.all([
+        listarProductos(db),
+        listarCategorias(db),
+      ]);
+      setProductos(nuevosProductos);
+      setCategorias(nuevasCategorias);
+    } catch {
+      avisar('No se pudo actualizar el catálogo.');
+    }
+  }, [db, avisar]);
+
+  useFocusEffect(
+    useCallback(() => {
+      let activo = true;
+      void Promise.all([listarProductos(db), listarCategorias(db)])
+        .then(([nuevosProductos, nuevasCategorias]) => {
+          if (activo) {
+            setProductos(nuevosProductos);
+            setCategorias(nuevasCategorias);
+          }
+        })
+        .catch(() => {
+          if (activo) {
+            avisar('No se pudo cargar el catálogo.');
+          }
+        });
+      return () => {
+        activo = false;
+      };
+    }, [db, avisar])
+  );
+
+  const termino = normalizarTexto(busqueda);
+  const terminoCodigo = busqueda.replace(/\s+/g, '');
+  const filtrados = termino
+    ? productos.filter(
+        (p) =>
+          normalizarTexto(p.nombre).includes(termino) ||
+          (terminoCodigo.length > 0 && (p.codigoBarras?.includes(terminoCodigo) ?? false))
+      )
+    : [];
+
+  const total = items.reduce((suma, item) => suma + item.producto.precioVentaCentavos * item.cantidad, 0);
+
+  const agregarAlCarrito = (producto: Producto) => {
+    setItems((prev) => {
+      const existente = prev.find((i) => i.producto.id === producto.id);
+      if (existente) {
+        return prev.map((i) =>
+          i.producto.id === producto.id ? { ...i, producto, cantidad: i.cantidad + 1 } : i
+        );
+      }
+      return [...prev, { producto, cantidad: 1 }];
+    });
+    setBusqueda('');
+    setError(null);
+  };
+
+  const procesarCodigoEscaneado = async (codigoLeido: string) => {
+    const codigo = normalizarCodigoBarras(codigoLeido);
+    if (!codigo) {
+      return;
+    }
+    try {
+      const existente =
+        productos.find((p) => p.codigoBarras === codigo) ?? (await buscarProductoPorCodigo(db, codigo));
+      if (existente) {
+        agregarAlCarrito(existente);
+        avisar(`${existente.nombre} sumado a la venta`);
+        return;
+      }
+      setCodigoPendiente(codigo);
+      await cargar();
+      setFormVisible(true);
+    } catch {
+      avisar('No se pudo buscar ese código.');
+    }
+  };
+
+  const finalizarCobro = async () => {
+    if (cobrando) {
+      return;
+    }
+    setError(null);
+    setCobrando(true);
+    try {
+      await registrarVenta(db, items, medio);
+      setItems([]);
+      setCobroVisible(false);
+      avisar('Venta registrada');
+      await cargar();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo registrar la venta.');
+    } finally {
+      setCobrando(false);
+    }
+  };
+
+  return (
+    <View className="flex-1 bg-fondo">
+      <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1 }}>
+        <View
+          className="w-full max-w-[800px] flex-1 self-center px-4 pt-2"
+          style={{ paddingBottom: BottomTabInset + 12 }}>
+          <View className="pb-3">
+            <Text className="text-[28px] font-bold leading-[34px] tracking-tight text-tinta">Venta</Text>
+            <Text className="text-[15px] text-tinta-2">Escaneá o buscá un producto</Text>
+          </View>
+
+          <Buscador
+            value={busqueda}
+            onChangeText={setBusqueda}
+            placeholder="Buscar por nombre o código"
+            accessibilityLabel="Buscar productos para vender"
+            accesorio={
+              <BotonIcono
+                icono={icono('barcode.viewfinder', 'barcode_scanner')}
+                etiqueta="Escanear producto"
+                variante="tonal"
+                onPress={() => setEscanerVisible(true)}
+              />
+            }
+          />
+
+          {termino ? (
+            <Superficie className="mt-2 max-h-52 overflow-hidden">
+              <FlatList
+                data={filtrados}
+                keyExtractor={(p) => String(p.id)}
+                keyboardShouldPersistTaps="handled"
+                ListEmptyComponent={
+                  <Text className="px-4 py-4 text-[15px] text-tinta-2">
+                    Ningún producto coincide con esa búsqueda.
+                  </Text>
+                }
+                renderItem={({ item, index }) => (
+                  <Pressable
+                    onPress={() => agregarAlCarrito(item)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Agregar ${item.nombre}`}
+                    className={`min-h-[56px] flex-row items-center justify-between gap-3 px-4 active:bg-campo ${
+                      index > 0 ? 'border-t border-linea' : ''
+                    }`}>
+                    <Text numberOfLines={1} className="flex-1 text-base font-medium text-tinta">
+                      {item.nombre}
+                    </Text>
+                    <Monto centavos={item.precioVentaCentavos} />
+                  </Pressable>
+                )}
+              />
+            </Superficie>
+          ) : null}
+
+          <FlatList
+            className="mt-3 flex-1"
+            data={items}
+            keyExtractor={(i) => String(i.producto.id)}
+            keyboardShouldPersistTaps="handled"
+            ListEmptyComponent={
+              <Text className="pt-8 text-center text-base text-tinta-2">
+                Todavía no agregaste productos
+              </Text>
+            }
+            renderItem={({ item, index }) => {
+              const primera = index === 0;
+              const ultima = index === items.length - 1;
+              const esquinas = `${primera ? 'rounded-t-2xl' : 'border-t border-linea'} ${
+                ultima ? 'rounded-b-2xl' : ''
+              }`;
+              return (
+                <View className={`min-h-[68px] flex-row items-center gap-2 bg-superficie py-2.5 pl-4 pr-2 ${esquinas}`}>
+                  <View className="min-w-0 flex-1 gap-0.5">
+                    <Text numberOfLines={2} className="text-base font-semibold leading-[21px] text-tinta">
+                      {item.producto.nombre}
+                    </Text>
+                    <Text style={NumerosTabulares} className="text-sm text-tinta-2">
+                      {item.cantidad} × {formatearCentavos(item.producto.precioVentaCentavos)}
+                    </Text>
+                  </View>
+                  <View className="shrink-0">
+                    <Monto centavos={item.producto.precioVentaCentavos * item.cantidad} />
+                  </View>
+                  <BotonIcono
+                    icono={icono('xmark', 'close')}
+                    etiqueta={`Quitar ${item.producto.nombre}`}
+                    color={Paleta.tinta2}
+                    onPress={() => setItems((actual) => actual.filter((v) => v.producto.id !== item.producto.id))}
+                  />
+                </View>
+              );
+            }}
+          />
+
+          <View className="gap-3 pt-3">
+            <TextoError mensaje={error} />
+            <View className="flex-row items-center justify-between">
+              <Text className="text-xl font-semibold text-tinta">Total</Text>
+              <Monto centavos={total} tamano="lg" />
+            </View>
+            <Boton
+              texto="Cobrar"
+              onPress={() => {
+                setError(null);
+                setCobroVisible(true);
+              }}
+              deshabilitado={items.length === 0}
+            />
+          </View>
+        </View>
+
+        <Snackbar mensaje={mensaje} inferior={BottomTabInset + 132} />
+      </SafeAreaView>
+
+      <BarcodeScannerModal
+        visible={escanerVisible}
+        titulo="Escanear para vender"
+        onCerrar={() => setEscanerVisible(false)}
+        onEscaneado={(codigoLeido) => {
+          setEscanerVisible(false);
+          programar(() => void procesarCodigoEscaneado(codigoLeido));
+        }}
+        onDismiss={ejecutarPendiente}
+      />
+
+      <ProductoFormModal
+        visible={formVisible}
+        producto={null}
+        codigoInicial={codigoPendiente}
+        categorias={categorias}
+        onCerrar={() => {
+          setFormVisible(false);
+          setCodigoPendiente(null);
+        }}
+        onAjustarStock={() => {}}
+        onGuardado={(_resultado, productoGuardado) => {
+          setFormVisible(false);
+          setCodigoPendiente(null);
+          if (productoGuardado) {
+            agregarAlCarrito(productoGuardado);
+            avisar(`${productoGuardado.nombre} agregado a la venta`);
+          }
+          void cargar();
+        }}
+      />
+
+      <Modal
+        visible={cobroVisible}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setCobroVisible(false)}>
+        <View className="flex-1 bg-fondo">
+          <SafeAreaView style={{ flex: 1 }}>
+            <EncabezadoModal titulo="Cobrar venta" onCerrar={() => setCobroVisible(false)} />
+            <View className="w-full max-w-[800px] flex-1 gap-6 self-center px-4 pb-4">
+              <Superficie className="items-center gap-1 p-5">
+                <Text className="text-sm font-medium text-tinta-2">Total a cobrar</Text>
+                <Monto centavos={total} tamano="xl" />
+              </Superficie>
+
+              <View className="gap-2">
+                <Text className="px-1 text-sm font-medium text-tinta-2">Medio de pago</Text>
+                <Superficie className="overflow-hidden">
+                  {MEDIOS.map((opcion, index) => {
+                    const seleccionado = medio === opcion.id;
+                    return (
+                      <Pressable
+                        key={opcion.id}
+                        onPress={() => setMedio(opcion.id)}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: seleccionado }}
+                        className={`min-h-[56px] flex-row items-center justify-between px-4 ${
+                          index > 0 ? 'border-t border-linea' : ''
+                        } ${seleccionado ? 'bg-primario-suave' : 'active:bg-campo'}`}>
+                        <Text
+                          className={`text-base ${
+                            seleccionado ? 'font-semibold text-primario-tinta' : 'font-medium text-tinta'
+                          }`}>
+                          {opcion.titulo}
+                        </Text>
+                        {seleccionado ? (
+                          <Icono nombre={icono('checkmark', 'check')} color={Paleta.primarioTinta} tamano={20} />
+                        ) : null}
+                      </Pressable>
+                    );
+                  })}
+                </Superficie>
+              </View>
+
+              <TextoError mensaje={error} />
+
+              <View className="mt-auto">
+                <Boton texto="Registrar cobro" onPress={() => void finalizarCobro()} cargando={cobrando} />
+              </View>
+            </View>
+          </SafeAreaView>
+        </View>
+      </Modal>
+    </View>
+  );
 }

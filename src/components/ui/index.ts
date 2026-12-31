@@ -1,4 +1,5 @@
 export { Boton, BotonFlotante, BotonIcono } from './boton';
+export { Buscador } from './buscador';
 export { Campo } from './campo';
 export { Casilla } from './casilla';
 export { Chip } from './chip';

@@ -16,7 +16,7 @@ interface CategoriasModalProps {
 export function CategoriasModal({ visible, categorias, onCerrar, onCambio }: CategoriasModalProps) {
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onCerrar}>
-      <GestionCategorias categorias={categorias} onCerrar={onCerrar} onCambio={onCambio} />
+      {visible ? <GestionCategorias categorias={categorias} onCerrar={onCerrar} onCambio={onCambio} /> : null}
     </Modal>
   );
 }

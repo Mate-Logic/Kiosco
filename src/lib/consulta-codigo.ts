@@ -245,12 +245,17 @@ export async function consultarCodigo(
     }
     const ficha = await consultarFuente(fuente, codigo, agente, signal);
     if (ficha) {
-      return {
-        estado: 'encontrado',
-        fuente: fuente.nombre,
-        nombre: componerNombre(ficha),
-        categoria: sugerirCategoria(ficha),
-      };
+      const nombre = componerNombre(ficha);
+      if (nombre) {
+        return {
+          estado: 'encontrado',
+          fuente: fuente.nombre,
+          nombre,
+          categoria: sugerirCategoria(ficha),
+        };
+      }
+      contestoAlguna = true;
+      continue;
     }
     contestoAlguna ||= ficha === null;
   }

@@ -314,7 +314,7 @@ Material 3 plano: firme, sin elevación, con estado presionado tonal.
 - **Style:** relleno (`campo`), sin contorno en reposo, esquinas de 12, alto 52, texto 16. Etiqueta 14/500 en tinta secundaria arriba, separada 6 px. Prefijo opcional ("$") en tinta terciaria.
 - **Focus:** borde de 2 px azul; cursor y selección azul.
 - **Error:** borde de 2 px rojo y mensaje 14/500 en rojo oscuro debajo, anunciado como alerta. Ayuda en 14 tinta secundaria.
-- **Buscador:** píldora blanca de 48 con contorno de 1 px, ícono de lupa a la izquierda.
+- **Buscador (`Buscador`):** píldora blanca de 48 con contorno de 1 px, ícono de lupa a la izquierda, botón de borrar al escribir y accesorio opcional a la derecha (botón tonal de escaneo de código de barras en Venta y Productos).
 
 ### Filas (FilaDato, FilaAccion, fila de producto)
 - **FilaDato:** etiqueta 15 en tinta secundaria a la izquierda, valor 15/600 en tinta a la derecha, alto 52.

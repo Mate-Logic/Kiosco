@@ -47,7 +47,9 @@ export function StockModal({ visible, producto, onCerrar, onGuardado }: StockMod
       animationType="slide"
       presentationStyle="pageSheet"
       onRequestClose={onCerrar}>
-      {producto ? <AjusteStock producto={producto} onCerrar={onCerrar} onGuardado={onGuardado} /> : null}
+      {visible && producto ? (
+        <AjusteStock producto={producto} onCerrar={onCerrar} onGuardado={onGuardado} />
+      ) : null}
     </Modal>
   );
 }

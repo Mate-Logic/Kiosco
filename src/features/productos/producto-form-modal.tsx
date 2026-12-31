@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -20,7 +20,7 @@ import {
   parsearPesosACentavos,
 } from '@/lib/dinero';
 
-import { BarcodeScannerModal } from './barcode-scanner-modal';
+import { VistaEscaner } from './barcode-scanner-modal';
 import { useConsultaCodigo, type EstadoConsulta } from './use-consulta-codigo';
 
 interface ProductoFormModalProps {
@@ -30,25 +30,45 @@ interface ProductoFormModalProps {
   codigoInicial?: string | null;
   categorias: Categoria[];
   onCerrar: () => void;
-  onGuardado: (resultado: 'creado' | 'actualizado' | 'eliminado') => void;
+  onGuardado: (resultado: 'creado' | 'actualizado' | 'eliminado', productoGuardado?: Producto) => void;
   onAjustarStock: (producto: Producto) => void;
   onDismiss?: () => void;
 }
 
 export function ProductoFormModal({ visible, onCerrar, onDismiss, ...props }: ProductoFormModalProps) {
+  const cerrarEscanerRef = useRef<(() => void) | null>(null);
+
+  const handleRequestClose = () => {
+    if (cerrarEscanerRef.current) {
+      cerrarEscanerRef.current();
+      return;
+    }
+    onCerrar();
+  };
+
   return (
     <Modal
       visible={visible}
       animationType="slide"
       presentationStyle="pageSheet"
-      onRequestClose={onCerrar}
+      onRequestClose={handleRequestClose}
       onDismiss={onDismiss}>
-      <FormularioProducto onCerrar={onCerrar} {...props} />
+      {visible ? (
+        <FormularioProducto
+          onCerrar={onCerrar}
+          onRegistrarCierreEscaner={(fn) => {
+            cerrarEscanerRef.current = fn;
+          }}
+          {...props}
+        />
+      ) : null}
     </Modal>
   );
 }
 
-type FormularioProps = Omit<ProductoFormModalProps, 'visible' | 'onDismiss'>;
+interface FormularioProps extends Omit<ProductoFormModalProps, 'visible' | 'onDismiss'> {
+  onRegistrarCierreEscaner: (fn: (() => void) | null) => void;
+}
 
 function FormularioProducto({
   producto,
@@ -57,6 +77,7 @@ function FormularioProducto({
   onCerrar,
   onGuardado,
   onAjustarStock,
+  onRegistrarCierreEscaner,
 }: FormularioProps) {
   const db = useDatabase();
   const esNuevo = producto === null;
@@ -139,15 +160,16 @@ function FormularioProducto({
     setGuardando(true);
     try {
       if (esNuevo) {
-        await crearProducto(db, { ...datos, stockInicial });
-        onGuardado('creado');
+        const creado = await crearProducto(db, { ...datos, stockInicial });
+        setGuardando(false);
+        onGuardado('creado', creado);
       } else {
-        await actualizarProducto(db, producto.id, datos);
-        onGuardado('actualizado');
+        const actualizado = await actualizarProducto(db, producto.id, datos);
+        setGuardando(false);
+        onGuardado('actualizado', actualizado);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo guardar el producto.');
-    } finally {
       setGuardando(false);
     }
   };
@@ -163,12 +185,29 @@ function FormularioProducto({
     setGuardando(true);
     try {
       await archivarProducto(db, producto.id);
+      setGuardando(false);
       onGuardado('eliminado');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo eliminar el producto.');
       setGuardando(false);
     }
   };
+
+  // Se renderiza dentro del mismo Modal para evitar anidar un segundo Modal con CameraView.
+  if (escaneando) {
+    return (
+      <VistaEscaner
+        titulo="Escanear código de barras"
+        onRegistrarCierre={onRegistrarCierreEscaner}
+        onCerrar={() => setEscaneando(false)}
+        onEscaneado={(leido) => {
+          cambiarCodigo(leido);
+          reintentar();
+          setEscaneando(false);
+        }}
+      />
+    );
+  }
 
   return (
     <View className="flex-1 bg-superficie">
@@ -318,16 +357,6 @@ function FormularioProducto({
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
-
-      <BarcodeScannerModal
-        visible={escaneando}
-        onCerrar={() => setEscaneando(false)}
-        onEscaneado={(leido) => {
-          cambiarCodigo(leido);
-          reintentar();
-          setEscaneando(false);
-        }}
-      />
     </View>
   );
 }
