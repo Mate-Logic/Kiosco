@@ -11,6 +11,7 @@ Expo ships breaking changes every SDK release. APIs you remember are likely rena
 ## Commands
 
 Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
+El proyecto fija Bun en `packageManager` (`package.json`); los tipos se verifican con `bun check`, no con `tsc`.
 
 ```bash
 bunx @expo/agent-cli@latest install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions AND links package agent skills
@@ -19,7 +20,7 @@ bunx @expo/agent-cli@latest skills:list        # list linked Expo package skills
 bunx @expo/agent-cli@latest skills:show <name> # read a linked Expo package skill before writing code
 bunx expo start                                # start the dev server
 bunx expo lint                                 # lint
-bunx tsc --noEmit                              # typecheck
+bun check                              # typecheck
 bunx expo-doctor                               # diagnose dependency and config issues
 bunx expo install --fix                        # fix incompatible package versions
 ```
@@ -66,7 +67,7 @@ Todos los commits deben seguir estrictamente la especificación **Conventional C
   git worktree add ../Kiosco-<nombre> -b <tipo>/<descripcion-corta> origin/main
   ```
 - **Convención de ramas:** Usar prefijos descriptivos alineados al tipo de cambio (por ejemplo: `feat/<tema>`, `fix/<tema>`, `refactor/<tema>`, `docs/<tema>`, `chore/<tema>`, `ci/<tema>`).
-- **Integración:** Desarrollar y probar en el worktree (`bunx @expo/agent-cli@latest install` al crearlo para sincronizar dependencias y skills, luego `bunx tsc --noEmit` y `bunx expo lint`), commitear siguiendo Conventional Commits en español, subir la rama (`git push -u origin <rama>`) y abrir el Pull Request contra `main` (`gh pr create --base main`).
+- **Integración:** Desarrollar y probar en el worktree (`bunx @expo/agent-cli@latest install` al crearlo para sincronizar dependencias y skills, luego `bun check` y `bunx expo lint`), commitear siguiendo Conventional Commits en español, subir la rama (`git push -u origin <rama>`) y abrir el Pull Request contra `main` (`gh pr create --base main`).
 - **Limpieza:** Una vez mergeado el PR, actualizar `main` y limpiar el worktree y la rama local (`git worktree remove ../Kiosco-<nombre>` y `git branch -d <rama>`).
 
 ## Skills de paquetes Expo (`@expo/agent-cli`)
