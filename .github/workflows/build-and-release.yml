@@ -102,7 +102,9 @@ jobs:
   build-android:
     name: Compilar APK Android
     needs: check
-    if: needs.check.outputs.needs_android_build == 'true'
+    # La compilación nativa produce el APK para main y los releases. No bloquea
+    # PRs: lint y typecheck son la validación rápida requerida antes de integrar.
+    if: github.event_name != 'pull_request' && needs.check.outputs.needs_android_build == 'true'
     runs-on: ubuntu-latest
     outputs:
       apk_name: ${{ steps.package.outputs.apk_name }}
@@ -115,13 +117,9 @@ jobs:
       - name: Definir perfil de compilación
         id: profile
         run: |
-          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
-            echo "abis=arm64-v8a" >> "${GITHUB_OUTPUT}"
-            echo "minify=false" >> "${GITHUB_OUTPUT}"
-          else
-            echo "abis=armeabi-v7a,arm64-v8a" >> "${GITHUB_OUTPUT}"
-            echo "minify=true" >> "${GITHUB_OUTPUT}"
-          fi
+          echo "abis=armeabi-v7a,arm64-v8a" >> "${GITHUB_OUTPUT}"
+          echo "cache_abis=armeabi-v7a-arm64-v8a" >> "${GITHUB_OUTPUT}"
+          echo "minify=true" >> "${GITHUB_OUTPUT}"
 
       - name: Configurar Node.js
         uses: actions/setup-node@v4
@@ -144,9 +142,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ccache
-          key: ccache-android-${{ steps.profile.outputs.abis }}-${{ hashFiles('bun.lock', 'app.json') }}
+          key: ccache-android-${{ steps.profile.outputs.cache_abis }}-${{ hashFiles('bun.lock', 'app.json') }}
           restore-keys: |
-            ccache-android-${{ steps.profile.outputs.abis }}-
+            ccache-android-${{ steps.profile.outputs.cache_abis }}-
             ccache-android-
 
       - name: Instalar y configurar ccache
