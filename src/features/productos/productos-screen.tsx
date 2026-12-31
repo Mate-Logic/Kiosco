@@ -1,8 +1,19 @@
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Boton, BotonFlotante, BotonIcono, Chip, Icono, icono, Monto, Snackbar, useSnackbar } from '@/components/ui';
+import {
+  Boton,
+  BotonFlotante,
+  BotonIcono,
+  Buscador,
+  Chip,
+  Icono,
+  icono,
+  Monto,
+  Snackbar,
+  useSnackbar,
+} from '@/components/ui';
 import { BottomTabInset, NumerosTabulares, Paleta } from '@/constants/theme';
 import { buscarProductoPorCodigo, esStockBajo, normalizarCodigoBarras, useDatabase, type Producto } from '@/db';
 import { useAccionTrasCerrarModal } from '@/hooks/use-accion-tras-cerrar-modal';
@@ -71,9 +82,13 @@ export function ProductosScreen() {
     if (!codigo) {
       return;
     }
-    const existente =
-      productos.find((p) => p.codigoBarras === codigo) ?? (await buscarProductoPorCodigo(db, codigo));
-    abrirFormulario(existente, existente ? null : codigo);
+    try {
+      const existente =
+        productos.find((p) => p.codigoBarras === codigo) ?? (await buscarProductoPorCodigo(db, codigo));
+      abrirFormulario(existente, existente ? null : codigo);
+    } catch {
+      avisar('No se pudo buscar ese código.');
+    }
   };
 
   const handleGuardado = (resultado: 'creado' | 'actualizado' | 'eliminado') => {
@@ -91,46 +106,29 @@ export function ProductosScreen() {
     <View className="flex-1 bg-fondo">
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
         <View className="w-full max-w-[800px] flex-1 self-center">
-          <View className="flex-row items-center gap-2 px-4 pb-3 pt-2">
-            <View className="flex-1">
-              <Text className="text-[28px] font-bold leading-[34px] tracking-tight text-tinta">Productos</Text>
-              <Text className="text-[15px] text-tinta-2">
-                {resumen}
-                {cantidadStockBajo > 0 ? ` · ${cantidadStockBajo} con stock bajo` : ''}
-              </Text>
-            </View>
-            <BotonIcono
-              icono={icono('barcode.viewfinder', 'barcode_scanner')}
-              etiqueta="Escanear producto"
-              variante="tonal"
-              onPress={() => setEscanerVisible(true)}
-            />
+          <View className="px-4 pb-3 pt-2">
+            <Text className="text-[28px] font-bold leading-[34px] tracking-tight text-tinta">Productos</Text>
+            <Text className="text-[15px] text-tinta-2">
+              {resumen}
+              {cantidadStockBajo > 0 ? ` · ${cantidadStockBajo} con stock bajo` : ''}
+            </Text>
           </View>
 
           <View className="px-4">
-            <View className="h-12 flex-row items-center gap-2.5 rounded-full border border-contorno bg-superficie pl-4 pr-1">
-              <Icono nombre={icono('magnifyingglass', 'search')} color={Paleta.tinta3} tamano={20} />
-              <TextInput
-                value={busqueda}
-                onChangeText={setBusqueda}
-                placeholder="Buscar por nombre o código"
-                placeholderTextColor={Paleta.tinta3}
-                selectionColor={Paleta.primario}
-                cursorColor={Paleta.primario}
-                accessibilityLabel="Buscar productos"
-                autoCorrect={false}
-                returnKeyType="search"
-                className="h-12 flex-1 text-base text-tinta"
-              />
-              {busqueda ? (
+            <Buscador
+              value={busqueda}
+              onChangeText={setBusqueda}
+              placeholder="Buscar por nombre o código"
+              accessibilityLabel="Buscar productos"
+              accesorio={
                 <BotonIcono
-                  icono={icono('xmark', 'close')}
-                  etiqueta="Borrar búsqueda"
-                  color={Paleta.tinta2}
-                  onPress={() => setBusqueda('')}
+                  icono={icono('barcode.viewfinder', 'barcode_scanner')}
+                  etiqueta="Escanear producto"
+                  variante="tonal"
+                  onPress={() => setEscanerVisible(true)}
                 />
-              ) : null}
-            </View>
+              }
+            />
           </View>
 
           <View>

@@ -14,8 +14,14 @@ export default function AppTabs() {
         <View
           style={{ height: BottomTabInset }}
           className="absolute bottom-0 w-full flex-row items-center justify-center border-t border-linea bg-superficie">
-          <TabTrigger name="home" href="/" asChild>
-            <BotonPestana nombre={icono('house.fill', 'home')} texto="Inicio" />
+          <TabTrigger name="index" href="/" asChild>
+            <BotonPestana nombre={icono('cart.fill', 'point_of_sale')} texto="Venta" />
+          </TabTrigger>
+          <TabTrigger name="resumen" href="/resumen" asChild>
+            <BotonPestana nombre={icono('chart.bar.fill', 'bar_chart')} texto="Resumen" />
+          </TabTrigger>
+          <TabTrigger name="inicio" href="/inicio" asChild>
+            <BotonPestana nombre={icono('house.fill', 'home')} texto="Kiosco" />
           </TabTrigger>
           <TabTrigger name="productos" href="/productos" asChild>
             <BotonPestana nombre={icono('shippingbox.fill', 'inventory_2')} texto="Productos" />

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Sombra } from '@/constants/theme';
@@ -17,7 +17,7 @@ export function useSnackbar() {
     return () => clearTimeout(temporizador);
   }, [aviso]);
 
-  const avisar = (texto: string) => setAviso({ texto, id: Date.now() });
+  const avisar = useCallback((texto: string) => setAviso({ texto, id: Date.now() }), []);
 
   return { mensaje: aviso?.texto ?? null, avisar };
 }

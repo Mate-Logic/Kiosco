@@ -28,11 +28,17 @@ export function useConsultaCodigo(codigo: string | null) {
     }
     const control = new AbortController();
     const espera = setTimeout(() => {
-      void consultarCodigo(consultable, { agente: AGENTE, signal: control.signal }).then((resultado) => {
-        if (!control.signal.aborted) {
-          setRespuesta({ clave, resultado });
-        }
-      });
+      void consultarCodigo(consultable, { agente: AGENTE, signal: control.signal })
+        .then((resultado) => {
+          if (!control.signal.aborted) {
+            setRespuesta({ clave, resultado });
+          }
+        })
+        .catch(() => {
+          if (!control.signal.aborted) {
+            setRespuesta({ clave, resultado: { estado: 'sin-respuesta' } });
+          }
+        });
     }, ESPERA_MS);
     return () => {
       clearTimeout(espera);
