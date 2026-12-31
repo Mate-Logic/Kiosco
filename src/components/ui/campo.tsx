@@ -57,7 +57,9 @@ export function Campo({
           {error}
         </Text>
       ) : ayuda ? (
-        <Text className="text-sm text-tinta-2">{ayuda}</Text>
+        <Text className="text-sm text-tinta-2" accessibilityLiveRegion="polite">
+          {ayuda}
+        </Text>
       ) : null}
     </View>
   );

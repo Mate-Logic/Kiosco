@@ -43,6 +43,7 @@
 - **Catálogo de productos (pestaña Productos):**
   - Alta, edición y baja de productos con nombre, código de barras, categoría, precio de costo y de venta (guardados en centavos) y margen calculado al instante.
   - **Escaneo de códigos de barras con la cámara** (`expo-camera`: EAN-13/8, UPC-A/E, Code 128/39, ITF-14) para cargar productos nuevos o encontrar uno existente.
+  - **Carga rápida por código de barras:** al escanear o tipear el código de un producto nuevo se completan el nombre y la categoría desde catálogos gratuitos y sin clave, en este orden: [Open Food Facts](https://world.openfoodfacts.org) (datos ODbL), Precios Claros (datos SEPA, CC BY, publicados como JSON por [superprecios-claros](https://github.com/hysmarcos/superprecios-claros)) y [UPCitemdb](https://www.upcitemdb.com). Solo se envía el código; sin internet se carga a mano.
   - **Categorías editables** (Golosinas, Bebidas, Cigarrillos, Almacén…) con filtro rápido por chips, más búsqueda por nombre o código.
   - **Control de stock con historial:** ingresos de mercadería, mermas y ajustes por conteo quedan registrados en `stock_movimientos`, con aviso de stock bajo según un mínimo por producto.
 - **Diseño claro, minimalista y plano (NativeWind v5 + Tailwind CSS v4):** solo tema claro con acento azul marino, superficies blancas con sombras suaves, letra grande y objetivos táctiles de 48 dp, pensado para el mostrador y para operar con una mano en Android. Las reglas viven en [`DESIGN.md`](./DESIGN.md) y en [`AGENTS.md`](./AGENTS.md#sistema-visual-regla-obligatoria).

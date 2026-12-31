@@ -8,6 +8,7 @@ import {
   actualizarProducto,
   archivarProducto,
   crearProducto,
+  normalizarCodigoBarras,
   useDatabase,
   type Producto,
   type Categoria,
@@ -20,6 +21,7 @@ import {
 } from '@/lib/dinero';
 
 import { BarcodeScannerModal } from './barcode-scanner-modal';
+import { useConsultaCodigo, type EstadoConsulta } from './use-consulta-codigo';
 
 interface ProductoFormModalProps {
   visible: boolean;
@@ -59,9 +61,13 @@ function FormularioProducto({
   const db = useDatabase();
   const esNuevo = producto === null;
 
-  const [nombre, setNombre] = useState(producto?.nombre ?? '');
+  /** `null` mientras nadie escribió: vale el nombre que traiga la búsqueda por código. */
+  const [nombreEditado, setNombreEditado] = useState<string | null>(producto?.nombre ?? null);
   const [codigo, setCodigo] = useState(producto?.codigoBarras ?? codigoInicial ?? '');
-  const [categoriaId, setCategoriaId] = useState<number | null>(producto?.categoriaId ?? null);
+  /** `undefined` mientras nadie eligió: vale la categoría sugerida por la búsqueda. */
+  const [categoriaElegida, setCategoriaElegida] = useState<number | null | undefined>(
+    producto ? producto.categoriaId : undefined
+  );
   const [costoTexto, setCostoTexto] = useState(
     producto && producto.precioCostoCentavos > 0
       ? centavosATextoEditable(producto.precioCostoCentavos)
@@ -79,9 +85,26 @@ function FormularioProducto({
   const [confirmarBaja, setConfirmarBaja] = useState(false);
   const [escaneando, setEscaneando] = useState(false);
 
+  const { consulta, reintentar } = useConsultaCodigo(esNuevo ? normalizarCodigoBarras(codigo) : null);
+  const sugerido = consulta?.estado === 'encontrado' ? consulta : null;
+  const categoriaSugerida = categorias.find((c) => c.nombre === sugerido?.categoria)?.id;
+  const nombre = nombreEditado ?? sugerido?.nombre ?? '';
+  const categoriaId = categoriaElegida !== undefined ? categoriaElegida : (categoriaSugerida ?? null);
+  // La fila de categorías se desplaza: la sugerida se nombra porque puede quedar fuera de vista.
+  const categoriaCompletada =
+    categoriaElegida === undefined && categoriaSugerida !== undefined ? (sugerido?.categoria ?? null) : null;
+
   const costo = costoTexto.trim() ? parsearPesosACentavos(costoTexto) : 0;
   const venta = parsearPesosACentavos(ventaTexto);
   const margen = costo !== null && venta !== null ? calcularMargenPorcentaje(costo, venta) : null;
+
+  const cambiarCodigo = (nuevo: string) => {
+    // Si el nombre quedó vacío, vuelve a valer el que traiga la búsqueda.
+    if (!nombreEditado?.trim()) {
+      setNombreEditado(null);
+    }
+    setCodigo(nuevo);
+  };
 
   const handleGuardar = async () => {
     setError(null);
@@ -161,7 +184,7 @@ function FormularioProducto({
             <Campo
               etiqueta="Nombre"
               value={nombre}
-              onChangeText={setNombre}
+              onChangeText={setNombreEditado}
               placeholder="Ej. Alfajor triple chocolate"
               autoCapitalize="sentences"
               maxLength={80}
@@ -171,10 +194,11 @@ function FormularioProducto({
             <Campo
               etiqueta="Código de barras (opcional)"
               value={codigo}
-              onChangeText={setCodigo}
+              onChangeText={cambiarCodigo}
               placeholder="Escaneá o tipeá el código"
               keyboardType="number-pad"
               maxLength={48}
+              ayuda={mensajeDeConsulta(consulta, nombreEditado === null, categoriaCompletada)}
               accesorio={
                 <BotonIcono
                   icono={icono('barcode.viewfinder', 'barcode_scanner')}
@@ -193,13 +217,13 @@ function FormularioProducto({
                 keyboardShouldPersistTaps="handled"
                 className="-mx-4"
                 contentContainerClassName="gap-2 px-4 py-1">
-                <Chip texto="Sin categoría" activo={categoriaId === null} onPress={() => setCategoriaId(null)} />
+                <Chip texto="Sin categoría" activo={categoriaId === null} onPress={() => setCategoriaElegida(null)} />
                 {categorias.map((categoria) => (
                   <Chip
                     key={categoria.id}
                     texto={categoria.nombre}
                     activo={categoriaId === categoria.id}
-                    onPress={() => setCategoriaId(categoria.id)}
+                    onPress={() => setCategoriaElegida(categoria.id)}
                   />
                 ))}
               </ScrollView>
@@ -299,10 +323,36 @@ function FormularioProducto({
         visible={escaneando}
         onCerrar={() => setEscaneando(false)}
         onEscaneado={(leido) => {
-          setCodigo(leido);
+          cambiarCodigo(leido);
+          reintentar();
           setEscaneando(false);
         }}
       />
     </View>
   );
+}
+
+function mensajeDeConsulta(
+  consulta: EstadoConsulta,
+  nombreCompletado: boolean,
+  categoria: string | null
+): string | null {
+  switch (consulta?.estado) {
+    case 'buscando':
+      return 'Buscando el producto…';
+    case 'encontrado': {
+      // Si ya se escribió el nombre y la categoría, no se tocó nada: no hay qué avisar.
+      if (!nombreCompletado && !categoria) {
+        return null;
+      }
+      const detalle = categoria ? ` · ${categoria}` : '';
+      return `Datos de ${consulta.fuente}${detalle}. Revisalos.`;
+    }
+    case 'no-encontrado':
+      return 'Ningún catálogo tiene este código: cargalo a mano.';
+    case 'sin-respuesta':
+      return 'No se pudo buscar. Revisá internet o cargalo a mano.';
+    default:
+      return null;
+  }
 }
