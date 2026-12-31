@@ -12,11 +12,11 @@ Dueño/a de un kiosco chico o familiar en Argentina, monotributista o informal, 
 
 ## Product Purpose
 
-Llevar el día a día del kiosco desde el teléfono, 100% offline y gratis: catálogo de productos con precios y stock, y próximamente venta rápida con vuelto, caja diaria, fiados y avisos orientativos de topes del Monotributo. El éxito es que una operación de mostrador (consultar un precio, cargar mercadería, cobrar) se resuelva en pocos toques sin trabarse.
+Llevar el día a día del kiosco desde el teléfono, gratis y sin depender de internet: catálogo de productos con precios y stock, y próximamente venta rápida con vuelto, caja diaria, fiados y avisos orientativos de topes del Monotributo. El éxito es que una operación de mostrador (consultar un precio, cargar mercadería, cobrar) se resuelva en pocos toques sin trabarse.
 
 ## Positioning
 
-Pensada exclusivamente para kioscos monotributistas e informales: no factura, no liquida IVA ni Ganancias y no se conecta con ARCA (ex AFIP). Todos los datos quedan en el teléfono (SQLite), sin cuenta ni internet.
+Pensada exclusivamente para kioscos monotributistas e informales: no factura, no liquida IVA ni Ganancias y no se conecta con ARCA (ex AFIP). Todos los datos quedan en el teléfono (SQLite), sin cuenta. Internet solo sirve para completar productos nuevos por código de barras y no hace falta para usar la app.
 
 ## Operating Context
 
@@ -30,6 +30,7 @@ Pensada exclusivamente para kioscos monotributistas e informales: no factura, no
 - Expo SDK 58 + React Native, Expo Router con pestañas nativas, NativeWind v5 (Tailwind CSS v4), expo-sqlite, expo-camera.
 - Regla del repositorio: cada pantalla principal entra en un solo viewport, sin scroll vertical salvo listas dinámicas, modales de lectura o teclado abierto; flujos largos se dividen en pasos.
 - Montos en pesos argentinos (guardados en centavos), formato es-AR.
+- Los productos nuevos se completan (nombre y categoría) con catálogos gratuitos y sin clave: Open Food Facts, Precios Claros (datos SEPA publicados por un tercero) y UPCitemdb (100 consultas por día).
 - Toda la interfaz está en español rioplatense (voseo).
 
 ## Brand Commitments
@@ -47,7 +48,7 @@ No hay testimonios, métricas de uso ni clientes reales registrados; no inventar
 
 1. El mostrador manda: cada acción frecuente se resuelve en pocos toques y al alcance del pulgar.
 2. Legible antes que lindo: contraste alto y texto grande ganan sobre sutilezas.
-3. Offline y privado por defecto: nada sale del teléfono.
+3. Offline y privado por defecto: los datos del kiosco no salen del teléfono. La única consulta externa es el código de barras de un producto nuevo; sin internet se carga a mano.
 4. Honestidad fiscal: avisos orientativos, nunca asesoramiento ni promesas de cumplimiento.
 5. Una pantalla, una tarea: lo secundario va a modales o pasos.
 

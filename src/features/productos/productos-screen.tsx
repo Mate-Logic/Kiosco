@@ -6,6 +6,7 @@ import { Boton, BotonFlotante, BotonIcono, Chip, Icono, icono, Monto, Snackbar, 
 import { BottomTabInset, NumerosTabulares, Paleta } from '@/constants/theme';
 import { buscarProductoPorCodigo, esStockBajo, normalizarCodigoBarras, useDatabase, type Producto } from '@/db';
 import { useAccionTrasCerrarModal } from '@/hooks/use-accion-tras-cerrar-modal';
+import { normalizarTexto } from '@/lib/texto';
 
 import { BarcodeScannerModal } from './barcode-scanner-modal';
 import { ProductoFormModal } from './producto-form-modal';
@@ -19,18 +20,6 @@ type FiltroCatalogo = 'todos' | 'stock_bajo' | number;
 interface EstadoFormulario {
   producto: Producto | null;
   codigoInicial: string | null;
-}
-
-/** Marcas diacríticas combinables (U+0300–U+036F) que quedan tras normalizar a NFD. */
-const DIACRITICOS = new RegExp(`[${String.fromCharCode(0x300)}-${String.fromCharCode(0x36f)}]`, 'g');
-
-function normalizarTexto(texto: string): string {
-  const minusculas = texto.toLowerCase().trim();
-  try {
-    return minusculas.normalize('NFD').replace(DIACRITICOS, '');
-  } catch {
-    return minusculas;
-  }
 }
 
 export function ProductosScreen() {
