@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AppTabs from '@/components/app-tabs';
+import { Cargando } from '@/components/ui';
 import { Paleta } from '@/constants/theme';
 import { DatabaseProvider, KioskConfigProvider, useKioskConfig } from '@/db';
 import { OnboardingScreen, PinLockScreen } from '@/features/onboarding';
@@ -29,7 +30,7 @@ function RootGate() {
   const { config, isLoading, isUnlocked } = useKioskConfig();
 
   if (isLoading) {
-    return null;
+    return <Cargando texto="Abriendo Kiosco…" className="flex-1 bg-fondo" />;
   }
 
   let content = <AppTabs />;

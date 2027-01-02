@@ -8,6 +8,7 @@ import {
   BotonIcono,
   Buscador,
   EncabezadoModal,
+  Esqueleto,
   Icono,
   icono,
   Monto,
@@ -48,6 +49,8 @@ export default function VentaScreen() {
 
   const [productos, setProductos] = useState<Producto[]>([]);
   const [categorias, setCategorias] = useState<Categoria[]>([]);
+  const [cargandoCatalogo, setCargandoCatalogo] = useState(true);
+  const [buscandoCodigo, setBuscandoCodigo] = useState(false);
   const [busqueda, setBusqueda] = useState('');
   const [items, setItems] = useState<ItemVenta[]>([]);
   const [escanerVisible, setEscanerVisible] = useState(false);
@@ -85,6 +88,11 @@ export default function VentaScreen() {
           if (activo) {
             avisar('No se pudo cargar el catálogo.');
           }
+        })
+        .finally(() => {
+          if (activo) {
+            setCargandoCatalogo(false);
+          }
         });
       return () => {
         activo = false;
@@ -121,6 +129,7 @@ export default function VentaScreen() {
   const procesarCodigoEscaneado = async (codigoLeido: string) => {
     const codigo = normalizarCodigoBarras(codigoLeido);
     if (!codigo) {
+      setBuscandoCodigo(false);
       return;
     }
     try {
@@ -136,6 +145,8 @@ export default function VentaScreen() {
       setFormVisible(true);
     } catch {
       avisar('No se pudo buscar ese código.');
+    } finally {
+      setBuscandoCodigo(false);
     }
   };
 
@@ -179,6 +190,7 @@ export default function VentaScreen() {
                 icono={icono('barcode.viewfinder', 'barcode_scanner')}
                 etiqueta="Escanear producto"
                 variante="tonal"
+                cargando={buscandoCodigo}
                 onPress={() => setEscanerVisible(true)}
               />
             }
@@ -191,9 +203,21 @@ export default function VentaScreen() {
                 keyExtractor={(p) => String(p.id)}
                 keyboardShouldPersistTaps="handled"
                 ListEmptyComponent={
-                  <Text className="px-4 py-4 text-[15px] text-tinta-2">
-                    Ningún producto coincide con esa búsqueda.
-                  </Text>
+                  cargandoCatalogo ? (
+                    <View
+                      accessible
+                      accessibilityRole="progressbar"
+                      accessibilityLabel="Cargando productos"
+                      className="min-h-[56px] justify-center px-4">
+                      <Esqueleto cargando>
+                        <Text className="text-base font-medium">Alfajor triple de chocolate</Text>
+                      </Esqueleto>
+                    </View>
+                  ) : (
+                    <Text className="px-4 py-4 text-[15px] text-tinta-2">
+                      Ningún producto coincide con esa búsqueda.
+                    </Text>
+                  )
                 }
                 renderItem={({ item, index }) => (
                   <Pressable
@@ -270,7 +294,11 @@ export default function VentaScreen() {
           </View>
         </View>
 
-        <Snackbar mensaje={mensaje} inferior={BottomTabInset + 132} />
+        <Snackbar
+          mensaje={buscandoCodigo ? 'Buscando producto…' : mensaje}
+          cargando={buscandoCodigo}
+          inferior={BottomTabInset + 132}
+        />
       </SafeAreaView>
 
       <BarcodeScannerModal
@@ -279,6 +307,7 @@ export default function VentaScreen() {
         onCerrar={() => setEscanerVisible(false)}
         onEscaneado={(codigoLeido) => {
           setEscanerVisible(false);
+          setBuscandoCodigo(true);
           programar(() => void procesarCodigoEscaneado(codigoLeido));
         }}
         onDismiss={ejecutarPendiente}

@@ -327,6 +327,12 @@ Material 3 plano: firme, sin elevación, con estado presionado tonal.
 ### Snackbar
 - Superficie inversa, texto blanco 15, esquinas de 12, alto mínimo 48, sombra suave; sin acciones, se oculta a los 3 s. Anunciado como región viva.
 
+### Estados de carga
+- **Contenido (`Esqueleto`):** envuelve el texto o la cifra real con datos de muestra y lo tapa con un bloque de su mismo tamaño (contorno al 25 %), recorrido por una franja plana clara, sin gradiente. Queda quieto si el teléfono pide reducir movimiento. Nunca mostrar "no hay" o $0 mientras carga.
+- **Campo que se completa solo (`Campo cargando`):** brillo en lugar del placeholder; se puede escribir igual.
+- **Acciones (`Boton` / `BotonIcono` con `cargando`):** indicador circular sin cambiar el tamaño del botón.
+- **Esperas sin forma conocida (`Cargando`):** indicador y texto, para apertura de la app y la cámara. Una tarea breve sobre la pantalla usa `Snackbar cargando`.
+
 ### Navigation
 - Pestañas nativas de Material 3 (NativeTabs): barra blanca, indicador en píldora azul suave, ícono y etiqueta 13/600 en tinta azul para la activa; inactivas en tinta secundaria 13. Diálogos a pantalla completa con EncabezadoModal: cerrar a la izquierda, título 20/600 y subtítulo 14.
 

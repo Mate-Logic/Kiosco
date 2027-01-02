@@ -7,6 +7,7 @@ import {
   BotonIcono,
   Campo,
   EncabezadoModal,
+  Esqueleto,
   Icono,
   icono,
   Snackbar,
@@ -32,6 +33,17 @@ const MODOS: { modo: ModoStock; texto: string; etiqueta: string; nota: string }[
   { modo: 'merma', texto: 'Merma', etiqueta: 'Unidades que salen', nota: 'Ej. Vencido, roto, consumo propio' },
   { modo: 'ajuste', texto: 'Conteo', etiqueta: 'Stock real contado', nota: 'Ej. Inventario del mes' },
 ];
+
+/** Solo define el tamaño de las filas mientras carga el historial. */
+const MOVIMIENTO_DE_MUESTRA: MovimientoStock = {
+  id: 0,
+  productoId: 0,
+  tipo: 'ingreso',
+  cantidad: 10,
+  stockResultante: 10,
+  nota: null,
+  creadoEn: '2026-01-01T12:00:00.000Z',
+};
 
 interface StockModalProps {
   visible: boolean;
@@ -66,7 +78,7 @@ function AjusteStock({ producto, onCerrar, onGuardado }: AjusteStockProps) {
   const [cantidadTexto, setCantidadTexto] = useState('');
   const [nota, setNota] = useState('');
   const [stockActual, setStockActual] = useState(producto.stockActual);
-  const [movimientos, setMovimientos] = useState<MovimientoStock[]>([]);
+  const [movimientos, setMovimientos] = useState<MovimientoStock[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const { mensaje, avisar } = useSnackbar();
@@ -81,6 +93,7 @@ function AjusteStock({ producto, onCerrar, onGuardado }: AjusteStockProps) {
       })
       .catch(() => {
         if (activo) {
+          setMovimientos([]);
           setError('No se pudo cargar el historial de movimientos.');
         }
       });
@@ -248,11 +261,19 @@ function AjusteStock({ producto, onCerrar, onGuardado }: AjusteStockProps) {
           <FlatList
             className="flex-1"
             contentContainerClassName="px-4 pb-4"
-            data={movimientos}
+            data={movimientos ?? []}
             keyExtractor={(m) => String(m.id)}
             keyboardShouldPersistTaps="handled"
             ListEmptyComponent={
-              <Text className="py-3 text-[15px] text-tinta-2">Todavía no hay movimientos registrados.</Text>
+              movimientos === null ? (
+                <View accessible accessibilityRole="progressbar" accessibilityLabel="Cargando movimientos">
+                  {[0, 1, 2].map((fila) => (
+                    <FilaMovimiento key={fila} cargando movimiento={MOVIMIENTO_DE_MUESTRA} primera={fila === 0} />
+                  ))}
+                </View>
+              ) : (
+                <Text className="py-3 text-[15px] text-tinta-2">Todavía no hay movimientos registrados.</Text>
+              )
             }
             renderItem={({ item, index }) => <FilaMovimiento movimiento={item} primera={index === 0} />}
           />
@@ -263,7 +284,13 @@ function AjusteStock({ producto, onCerrar, onGuardado }: AjusteStockProps) {
   );
 }
 
-function FilaMovimiento({ movimiento, primera }: { movimiento: MovimientoStock; primera: boolean }) {
+interface FilaMovimientoProps {
+  movimiento: MovimientoStock;
+  primera: boolean;
+  cargando?: boolean;
+}
+
+function FilaMovimiento({ movimiento, primera, cargando = false }: FilaMovimientoProps) {
   const fecha = new Date(movimiento.creadoEn).toLocaleString('es-AR', {
     day: '2-digit',
     month: '2-digit',
@@ -274,22 +301,30 @@ function FilaMovimiento({ movimiento, primera }: { movimiento: MovimientoStock; 
   return (
     <View className={`min-h-[60px] flex-row items-center gap-3 py-2.5 ${primera ? '' : 'border-t border-linea'}`}>
       <View className="flex-1 gap-0.5">
-        <Text className="text-[15px] font-medium text-tinta">{ETIQUETAS_MOVIMIENTO_STOCK[movimiento.tipo]}</Text>
-        <Text numberOfLines={1} className="text-[13px] text-tinta-2">
-          {fecha}
-          {movimiento.nota ? ` · ${movimiento.nota}` : ''}
-        </Text>
+        <Esqueleto cargando={cargando}>
+          <Text className="text-[15px] font-medium text-tinta">{ETIQUETAS_MOVIMIENTO_STOCK[movimiento.tipo]}</Text>
+        </Esqueleto>
+        <Esqueleto cargando={cargando}>
+          <Text numberOfLines={1} className="text-[13px] text-tinta-2">
+            {fecha}
+            {movimiento.nota ? ` · ${movimiento.nota}` : ''}
+          </Text>
+        </Esqueleto>
       </View>
-      <View className="items-end gap-0.5">
-        <Text
-          style={NumerosTabulares}
-          className={`text-base font-semibold ${positivo ? 'text-exito-tinta' : 'text-peligro-tinta'}`}>
-          {positivo ? '+' : ''}
-          {movimiento.cantidad}
-        </Text>
-        <Text style={NumerosTabulares} className="text-[13px] text-tinta-2">
-          queda {movimiento.stockResultante}
-        </Text>
+      <View>
+        <Esqueleto cargando={cargando}>
+          <View className="items-end gap-0.5">
+            <Text
+              style={NumerosTabulares}
+              className={`text-base font-semibold ${positivo ? 'text-exito-tinta' : 'text-peligro-tinta'}`}>
+              {positivo ? '+' : ''}
+              {movimiento.cantidad}
+            </Text>
+            <Text style={NumerosTabulares} className="text-[13px] text-tinta-2">
+              queda {movimiento.stockResultante}
+            </Text>
+          </View>
+        </Esqueleto>
       </View>
     </View>
   );

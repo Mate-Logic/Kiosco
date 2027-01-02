@@ -14,7 +14,8 @@ export type ResultadoConsulta =
       categoria: string | null;
     }
   | { estado: 'no-encontrado' }
-  | { estado: 'sin-respuesta' };
+  /** Quedó alguna fuente sin contestar; `parcial` si otra sí contestó que no lo tiene. */
+  | { estado: 'sin-respuesta'; parcial: boolean };
 
 interface Ficha {
   nombre: string;
@@ -26,6 +27,8 @@ interface Ficha {
 
 interface Fuente {
   nombre: string;
+  /** No admite consultas desde un navegador (CORS). */
+  soloNativo?: boolean;
   url: (codigo: string) => string;
   leer: (cuerpo: unknown) => Ficha;
 }
@@ -115,8 +118,9 @@ const FUENTES: readonly Fuente[] = [
     },
   },
   {
-    // Plan gratuito: 100 consultas por día y 6 por minuto. Bloquea navegadores (CORS).
+    // Plan gratuito: 100 consultas por día y 6 por minuto.
     nombre: 'UPCitemdb',
+    soloNativo: true,
     url: (codigo) => `https://api.upcitemdb.com/prod/trial/lookup?upc=${codigo}`,
     leer: (cuerpo) => {
       const item = (cuerpo as RespuestaUpcItemDb | null)?.items?.[0];
@@ -236,10 +240,14 @@ async function consultarFuente(
 
 export async function consultarCodigo(
   codigo: string,
-  { agente, signal }: { agente?: string; signal?: AbortSignal } = {}
+  { agente, signal, enNavegador = false }: { agente?: string; signal?: AbortSignal; enNavegador?: boolean } = {}
 ): Promise<ResultadoConsulta> {
   let contestoAlguna = false;
+  let falloAlguna = false;
   for (const fuente of FUENTES) {
+    if (enNavegador && fuente.soloNativo) {
+      continue;
+    }
     if (signal?.aborted) {
       break;
     }
@@ -257,7 +265,14 @@ export async function consultarCodigo(
       contestoAlguna = true;
       continue;
     }
-    contestoAlguna ||= ficha === null;
+    if (ficha === null) {
+      contestoAlguna = true;
+    } else {
+      falloAlguna = true;
+    }
   }
-  return { estado: contestoAlguna ? 'no-encontrado' : 'sin-respuesta' };
+  // Solo se puede afirmar que nadie lo tiene si contestaron todas.
+  return contestoAlguna && !falloAlguna
+    ? { estado: 'no-encontrado' }
+    : { estado: 'sin-respuesta', parcial: contestoAlguna };
 }

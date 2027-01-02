@@ -2,6 +2,8 @@ import { SQLiteProvider } from 'expo-sqlite';
 import { useEffect, useState, type PropsWithChildren } from 'react';
 import { Text, View } from 'react-native';
 
+import { Cargando } from '@/components/ui';
+
 import { obtenerAccesoExclusivo } from './acceso-exclusivo.web';
 import { DATABASE_NAME } from './constants';
 import { initializeDatabase } from './migrations';
@@ -32,7 +34,7 @@ export function DatabaseProvider({ children }: PropsWithChildren) {
   }, []);
 
   if (estado === 'esperando') {
-    return null;
+    return <Cargando texto="Abriendo Kiosco…" className="flex-1 bg-fondo" />;
   }
 
   if (estado === 'ocupada') {

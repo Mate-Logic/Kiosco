@@ -27,10 +27,16 @@ function GestionCategorias({ categorias, onCerrar, onCambio }: Omit<CategoriasMo
   const [editandoId, setEditandoId] = useState<number | null>(null);
   const [nombreEditado, setNombreEditado] = useState('');
   const [confirmarBorrarId, setConfirmarBorrarId] = useState<number | null>(null);
+  /** Qué se está guardando: la categoría nueva o el id de una fila. */
+  const [ocupado, setOcupado] = useState<'nueva' | number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const ejecutar = async (accion: () => Promise<void>) => {
+  const ejecutar = async (destino: 'nueva' | number, accion: () => Promise<void>) => {
+    if (ocupado !== null) {
+      return false;
+    }
     setError(null);
+    setOcupado(destino);
     try {
       await accion();
       await onCambio();
@@ -38,17 +44,19 @@ function GestionCategorias({ categorias, onCerrar, onCambio }: Omit<CategoriasMo
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo guardar la categoría.');
       return false;
+    } finally {
+      setOcupado(null);
     }
   };
 
   const handleAgregar = async () => {
-    if (await ejecutar(() => crearCategoria(db, nuevo))) {
+    if (await ejecutar('nueva', () => crearCategoria(db, nuevo))) {
       setNuevo('');
     }
   };
 
   const handleRenombrar = async (id: number) => {
-    if (await ejecutar(() => renombrarCategoria(db, id, nombreEditado))) {
+    if (await ejecutar(id, () => renombrarCategoria(db, id, nombreEditado))) {
       setEditandoId(null);
     }
   };
@@ -59,7 +67,7 @@ function GestionCategorias({ categorias, onCerrar, onCambio }: Omit<CategoriasMo
       return;
     }
     setConfirmarBorrarId(null);
-    await ejecutar(() => eliminarCategoria(db, id));
+    await ejecutar(id, () => eliminarCategoria(db, id));
   };
 
   return (
@@ -76,7 +84,14 @@ function GestionCategorias({ categorias, onCerrar, onCambio }: Omit<CategoriasMo
               maxLength={40}
               returnKeyType="done"
               onSubmitEditing={() => void handleAgregar()}
-              accesorio={<Boton texto="Agregar" variante="tonal" onPress={() => void handleAgregar()} />}
+              accesorio={
+                <Boton
+                  texto="Agregar"
+                  variante="tonal"
+                  onPress={() => void handleAgregar()}
+                  cargando={ocupado === 'nueva'}
+                />
+              }
             />
             <TextoError mensaje={error} />
           </View>
@@ -94,6 +109,7 @@ function GestionCategorias({ categorias, onCerrar, onCambio }: Omit<CategoriasMo
               <FilaCategoria
                 categoria={item}
                 primera={index === 0}
+                cargando={ocupado === item.id}
                 editando={editandoId === item.id}
                 nombreEditado={nombreEditado}
                 confirmandoBorrado={confirmarBorrarId === item.id}
@@ -117,6 +133,7 @@ function GestionCategorias({ categorias, onCerrar, onCambio }: Omit<CategoriasMo
 interface FilaCategoriaProps {
   categoria: Categoria;
   primera: boolean;
+  cargando: boolean;
   editando: boolean;
   nombreEditado: string;
   confirmandoBorrado: boolean;
@@ -129,6 +146,7 @@ interface FilaCategoriaProps {
 function FilaCategoria({
   categoria,
   primera,
+  cargando,
   editando,
   nombreEditado,
   confirmandoBorrado,
@@ -172,6 +190,8 @@ function FilaCategoria({
         etiqueta={editando ? 'Guardar nombre de la categoría' : `Renombrar ${categoria.nombre}`}
         color={editando ? Paleta.primario : Paleta.tinta2}
         onPress={editando ? onGuardar : onEditar}
+        cargando={cargando && editando}
+        deshabilitado={cargando && !editando}
       />
       {!editando ? (
         <BotonIcono
@@ -179,6 +199,7 @@ function FilaCategoria({
           etiqueta={`Borrar ${categoria.nombre}`}
           color={confirmandoBorrado ? Paleta.peligro : Paleta.tinta2}
           onPress={onBorrar}
+          cargando={cargando}
         />
       ) : null}
     </View>

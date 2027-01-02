@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Boton, Icono, icono } from '@/components/ui';
+import { Boton, Cargando, Icono, icono } from '@/components/ui';
 
 /** Formatos habituales en productos de kiosco (EAN/UPC) y etiquetas internas (Code 128/39, ITF). */
 const TIPOS_CODIGO: BarcodeType[] = ['ean13', 'ean8', 'upc_a', 'upc_e', 'code128', 'code39', 'itf14'];
@@ -100,6 +100,8 @@ export function VistaEscaner({
   const [permiso, pedirPermiso] = useCameraPermissions();
   const [linterna, setLinterna] = useState(false);
   const [camaraActiva, setCamaraActiva] = useState(DEMORA_MONTAJE_CAMARA_MS === 0);
+  const [camaraLista, setCamaraLista] = useState(false);
+  const [leido, setLeido] = useState(false);
   const [errorCamara, setErrorCamara] = useState<string | null>(null);
   const [intentoCamara, setIntentoCamara] = useState(0);
 
@@ -174,11 +176,13 @@ export function VistaEscaner({
     if (finalizadoRef.current || !codigo) {
       return;
     }
+    setLeido(true);
     finalizar(() => onEscaneadoRef.current(codigo));
   };
 
   const reintentarCamara = () => {
     setErrorCamara(null);
+    setCamaraLista(false);
     setIntentoCamara((actual) => actual + 1);
     setCamaraActiva(true);
   };
@@ -192,6 +196,7 @@ export function VistaEscaner({
           facing="back"
           enableTorch={linterna}
           barcodeScannerSettings={AJUSTES_ESCANER}
+          onCameraReady={() => setCamaraLista(true)}
           onBarcodeScanned={handleEscaneo}
           onMountError={() => {
             setLinterna(false);
@@ -227,10 +232,16 @@ export function VistaEscaner({
               className="w-full"
             />
           </View>
-        ) : !permiso ? null : permiso.granted ? (
+        ) : !permiso ? (
+          <Cargando sobreOscuro texto="Abriendo la cámara…" className="flex-1 px-8" />
+        ) : permiso.granted ? (
           <>
             <View className="flex-1 items-center justify-center px-8">
-              <View className="aspect-[1.6] w-full max-w-[340px] rounded-3xl border-2 border-white/90" />
+              <View className="aspect-[1.6] w-full max-w-[340px] items-center justify-center rounded-3xl border-2 border-white/90">
+                {leido || !camaraLista ? (
+                  <Cargando sobreOscuro texto={leido ? 'Código leído' : 'Abriendo la cámara…'} />
+                ) : null}
+              </View>
               <Text className="mt-5 text-center text-base font-medium text-white">
                 Centrá el código de barras dentro del recuadro
               </Text>

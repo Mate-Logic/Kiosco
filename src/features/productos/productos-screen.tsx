@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, ScrollView, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -8,6 +8,7 @@ import {
   BotonIcono,
   Buscador,
   Chip,
+  Esqueleto,
   Icono,
   icono,
   Monto,
@@ -28,6 +29,21 @@ import { useCatalogo } from './use-catalogo';
 /** `todos`, `stock_bajo` o el id de un categoria. */
 type FiltroCatalogo = 'todos' | 'stock_bajo' | number;
 
+/** Solo define el tamaño de las filas mientras carga el catálogo. */
+const PRODUCTO_DE_MUESTRA: Producto = {
+  id: 0,
+  nombre: 'Alfajor triple',
+  codigoBarras: '7790000000000',
+  categoriaId: null,
+  categoriaNombre: 'Golosinas',
+  precioCostoCentavos: 0,
+  precioVentaCentavos: 150000,
+  stockActual: 10,
+  stockMinimo: 0,
+  actualizadoEn: '',
+};
+const FILAS_DE_MUESTRA = [0, 1, 2, 3, 4, 5];
+
 interface EstadoFormulario {
   producto: Producto | null;
   codigoInicial: string | null;
@@ -46,6 +62,7 @@ export function ProductosScreen() {
   const [stockVisible, setStockVisible] = useState(false);
   const [categoriasVisible, setCategoriasVisible] = useState(false);
   const [escanerVisible, setEscanerVisible] = useState(false);
+  const [buscandoCodigo, setBuscandoCodigo] = useState(false);
   const { mensaje, avisar } = useSnackbar();
 
   const termino = normalizarTexto(busqueda);
@@ -80,6 +97,7 @@ export function ProductosScreen() {
   const abrirPorCodigo = async (codigoLeido: string) => {
     const codigo = normalizarCodigoBarras(codigoLeido);
     if (!codigo) {
+      setBuscandoCodigo(false);
       return;
     }
     try {
@@ -88,6 +106,8 @@ export function ProductosScreen() {
       abrirFormulario(existente, existente ? null : codigo);
     } catch {
       avisar('No se pudo buscar ese código.');
+    } finally {
+      setBuscandoCodigo(false);
     }
   };
 
@@ -108,10 +128,12 @@ export function ProductosScreen() {
         <View className="w-full max-w-[800px] flex-1 self-center">
           <View className="px-4 pb-3 pt-2">
             <Text className="text-[28px] font-bold leading-[34px] tracking-tight text-tinta">Productos</Text>
-            <Text className="text-[15px] text-tinta-2">
-              {resumen}
-              {cantidadStockBajo > 0 ? ` · ${cantidadStockBajo} con stock bajo` : ''}
-            </Text>
+            <Esqueleto cargando={cargando}>
+              <Text className="text-[15px] text-tinta-2">
+                {resumen}
+                {cantidadStockBajo > 0 ? ` · ${cantidadStockBajo} con stock bajo` : ''}
+              </Text>
+            </Esqueleto>
           </View>
 
           <View className="px-4">
@@ -125,6 +147,7 @@ export function ProductosScreen() {
                   icono={icono('barcode.viewfinder', 'barcode_scanner')}
                   etiqueta="Escanear producto"
                   variante="tonal"
+                  cargando={buscandoCodigo}
                   onPress={() => setEscanerVisible(true)}
                 />
               }
@@ -162,8 +185,20 @@ export function ProductosScreen() {
           </View>
 
           {cargando ? (
-            <View className="flex-1 items-center justify-center">
-              <ActivityIndicator color={Paleta.primario} />
+            <View
+              className="flex-1 overflow-hidden px-4"
+              accessible
+              accessibilityRole="progressbar"
+              accessibilityLabel="Cargando productos">
+              {FILAS_DE_MUESTRA.map((fila) => (
+                <FilaProducto
+                  key={fila}
+                  cargando
+                  producto={PRODUCTO_DE_MUESTRA}
+                  primera={fila === 0}
+                  ultima={fila === FILAS_DE_MUESTRA.length - 1}
+                />
+              ))}
             </View>
           ) : (
             <FlatList
@@ -194,7 +229,11 @@ export function ProductosScreen() {
           )}
         </View>
 
-        <Snackbar mensaje={mensaje} inferior={BottomTabInset + 88} />
+        <Snackbar
+          mensaje={buscandoCodigo ? 'Buscando producto…' : mensaje}
+          cargando={buscandoCodigo}
+          inferior={BottomTabInset + 88}
+        />
         <View className="absolute right-4" style={{ bottom: BottomTabInset + 16 }}>
           <BotonFlotante
             icono={icono('plus', 'add')}
@@ -239,6 +278,7 @@ export function ProductosScreen() {
         onCerrar={() => setEscanerVisible(false)}
         onEscaneado={(codigo) => {
           setEscanerVisible(false);
+          setBuscandoCodigo(true);
           programar(() => void abrirPorCodigo(codigo));
         }}
         onDismiss={ejecutarPendiente}
@@ -251,11 +291,12 @@ interface FilaProductoProps {
   producto: Producto;
   primera: boolean;
   ultima: boolean;
-  onPress: () => void;
-  onStock: () => void;
+  onPress?: () => void;
+  onStock?: () => void;
+  cargando?: boolean;
 }
 
-function FilaProducto({ producto, primera, ultima, onPress, onStock }: FilaProductoProps) {
+function FilaProducto({ producto, primera, ultima, onPress, onStock, cargando = false }: FilaProductoProps) {
   const bajo = esStockBajo(producto);
   const detalle = [producto.categoriaNombre ?? 'Sin categoría', producto.codigoBarras].filter(Boolean).join(' · ');
   const esquinas = `${primera ? 'rounded-t-2xl' : 'border-t border-linea'} ${ultima ? 'rounded-b-2xl' : ''}`;
@@ -263,31 +304,45 @@ function FilaProducto({ producto, primera, ultima, onPress, onStock }: FilaProdu
     <View className={`min-h-[72px] flex-row items-center overflow-hidden bg-superficie ${esquinas}`}>
       <Pressable
         onPress={onPress}
+        disabled={cargando}
         accessibilityRole="button"
         accessibilityLabel={`Editar ${producto.nombre}`}
         className="flex-1 flex-row items-center gap-3 self-stretch py-3 pl-4 pr-2 active:bg-campo">
         <View className="flex-1 gap-0.5">
-          <Text numberOfLines={2} className="text-base font-semibold leading-[21px] text-tinta">
-            {producto.nombre}
-          </Text>
-          <Text numberOfLines={1} className="text-sm text-tinta-2">
-            {detalle}
-          </Text>
+          <Esqueleto cargando={cargando}>
+            <Text numberOfLines={2} className="text-base font-semibold leading-[21px] text-tinta">
+              {producto.nombre}
+            </Text>
+          </Esqueleto>
+          <Esqueleto cargando={cargando}>
+            <Text numberOfLines={1} className="text-sm text-tinta-2">
+              {detalle}
+            </Text>
+          </Esqueleto>
         </View>
-        <Monto centavos={producto.precioVentaCentavos} />
+        <View>
+          <Esqueleto cargando={cargando}>
+            <Monto centavos={producto.precioVentaCentavos} />
+          </Esqueleto>
+        </View>
       </Pressable>
       <Pressable
         onPress={onStock}
+        disabled={cargando}
         accessibilityRole="button"
         accessibilityLabel={`Stock de ${producto.nombre}: ${producto.stockActual} unidades. Ajustar`}
         className={`mr-2 h-12 min-w-[64px] items-center justify-center rounded-xl px-2.5 ${
           bajo ? 'bg-alerta-suave active:opacity-80' : 'active:bg-campo'
         }`}>
-        <Text
-          style={NumerosTabulares}
-          className={`text-[15px] ${bajo ? 'font-semibold text-alerta-tinta' : 'font-medium text-tinta-2'}`}>
-          {producto.stockActual} u.
-        </Text>
+        <View>
+          <Esqueleto cargando={cargando}>
+            <Text
+              style={NumerosTabulares}
+              className={`text-[15px] ${bajo ? 'font-semibold text-alerta-tinta' : 'font-medium text-tinta-2'}`}>
+              {producto.stockActual} u.
+            </Text>
+          </Esqueleto>
+        </View>
       </Pressable>
     </View>
   );

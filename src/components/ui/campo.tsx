@@ -3,12 +3,16 @@ import { Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { Paleta } from '@/constants/theme';
 
+import { Brillo } from './esqueleto';
+
 interface CampoProps extends TextInputProps {
   etiqueta: string;
   prefijo?: string;
   accesorio?: ReactNode;
   error?: string | null;
   ayuda?: string | null;
+  /** El valor está por llegar: muestra un brillo en su lugar, pero se puede escribir igual. */
+  cargando?: boolean;
 }
 
 /** Campo relleno (filled) sin contorno; el foco se marca con un borde azul. */
@@ -18,7 +22,9 @@ export function Campo({
   accesorio,
   error,
   ayuda,
+  cargando = false,
   className,
+  placeholder,
   onFocus,
   onBlur,
   ...props
@@ -38,6 +44,8 @@ export function Campo({
             selectionColor={Paleta.primario}
             cursorColor={Paleta.primario}
             accessibilityLabel={etiqueta}
+            accessibilityState={{ busy: cargando }}
+            placeholder={cargando ? undefined : placeholder}
             className="min-h-[48px] w-full min-w-0 flex-1 text-base text-tinta"
             onFocus={(e) => {
               setEnfocado(true);
@@ -49,6 +57,7 @@ export function Campo({
             }}
             {...props}
           />
+          {cargando ? <Brillo className="absolute left-3.5 h-5 w-3/5" /> : null}
         </View>
         {accesorio}
       </View>
