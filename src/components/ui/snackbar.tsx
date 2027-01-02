@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
-import { Sombra } from '@/constants/theme';
+import { Paleta, Sombra } from '@/constants/theme';
 
 const DURACION_MS = 3000;
 
@@ -24,12 +24,14 @@ export function useSnackbar() {
 
 interface SnackbarProps {
   mensaje: string | null;
+  /** Acompaña el mensaje con un indicador mientras dura una tarea. */
+  cargando?: boolean;
   /** Distancia desde el borde inferior (por ejemplo, sobre la barra de navegación). */
   inferior?: number;
 }
 
 /** Confirmación breve y no bloqueante (superficie inversa, sin acciones). */
-export function Snackbar({ mensaje, inferior = 16 }: SnackbarProps) {
+export function Snackbar({ mensaje, cargando = false, inferior = 16 }: SnackbarProps) {
   if (!mensaje) {
     return null;
   }
@@ -39,8 +41,9 @@ export function Snackbar({ mensaje, inferior = 16 }: SnackbarProps) {
         style={Sombra.suave}
         accessibilityLiveRegion="polite"
         accessibilityRole="alert"
-        className="min-h-[48px] justify-center rounded-xl bg-inversa px-4 py-3">
-        <Text className="text-[15px] text-white">{mensaje}</Text>
+        className="min-h-[48px] flex-row items-center gap-3 rounded-xl bg-inversa px-4 py-3">
+        {cargando ? <ActivityIndicator size="small" color={Paleta.sobrePrimario} /> : null}
+        <Text className="shrink text-[15px] text-white">{mensaje}</Text>
       </View>
     </View>
   );

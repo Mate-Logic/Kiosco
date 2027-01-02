@@ -102,11 +102,17 @@ function FormularioProducto({
     producto && producto.stockMinimo > 0 ? String(producto.stockMinimo) : ''
   );
   const [error, setError] = useState<string | null>(null);
-  const [guardando, setGuardando] = useState(false);
+  const [accion, setAccion] = useState<'guardar' | 'eliminar' | null>(null);
   const [confirmarBaja, setConfirmarBaja] = useState(false);
   const [escaneando, setEscaneando] = useState(false);
 
-  const { consulta, reintentar } = useConsultaCodigo(esNuevo ? normalizarCodigoBarras(codigo) : null);
+  const codigoNormalizado = normalizarCodigoBarras(codigo);
+  const { consulta, buscarYa } = useConsultaCodigo(
+    esNuevo ? codigoNormalizado : null,
+    normalizarCodigoBarras(codigoInicial)
+  );
+  /** El nombre puede llegar solo: todavía no hay que pedir la carga a mano. */
+  const esperandoNombre = consulta?.estado === 'buscando' && nombreEditado === null;
   const sugerido = consulta?.estado === 'encontrado' ? consulta : null;
   const categoriaSugerida = categorias.find((c) => c.nombre === sugerido?.categoria)?.id;
   const nombre = nombreEditado ?? sugerido?.nombre ?? '';
@@ -157,20 +163,20 @@ function FormularioProducto({
       stockMinimo,
     };
 
-    setGuardando(true);
+    setAccion('guardar');
     try {
       if (esNuevo) {
         const creado = await crearProducto(db, { ...datos, stockInicial });
-        setGuardando(false);
+        setAccion(null);
         onGuardado('creado', creado);
       } else {
         const actualizado = await actualizarProducto(db, producto.id, datos);
-        setGuardando(false);
+        setAccion(null);
         onGuardado('actualizado', actualizado);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo guardar el producto.');
-      setGuardando(false);
+      setAccion(null);
     }
   };
 
@@ -182,14 +188,14 @@ function FormularioProducto({
       setConfirmarBaja(true);
       return;
     }
-    setGuardando(true);
+    setAccion('eliminar');
     try {
       await archivarProducto(db, producto.id);
-      setGuardando(false);
+      setAccion(null);
       onGuardado('eliminado');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo eliminar el producto.');
-      setGuardando(false);
+      setAccion(null);
     }
   };
 
@@ -202,7 +208,7 @@ function FormularioProducto({
         onCerrar={() => setEscaneando(false)}
         onEscaneado={(leido) => {
           cambiarCodigo(leido);
-          reintentar();
+          buscarYa(normalizarCodigoBarras(leido));
           setEscaneando(false);
         }}
       />
@@ -224,6 +230,7 @@ function FormularioProducto({
               etiqueta="Nombre"
               value={nombre}
               onChangeText={setNombreEditado}
+              cargando={esperandoNombre}
               placeholder="Ej. Alfajor triple chocolate"
               autoCapitalize="sentences"
               maxLength={80}
@@ -247,6 +254,15 @@ function FormularioProducto({
                 />
               }
             />
+
+            {consulta?.estado === 'sin-respuesta' ? (
+              <Boton
+                texto="Buscar de nuevo"
+                variante="tonal"
+                icono={icono('arrow.clockwise', 'refresh')}
+                onPress={() => buscarYa(codigoNormalizado)}
+              />
+            ) : null}
 
             <View className="gap-1.5">
               <Text className="text-sm font-medium text-tinta-2">Categoría</Text>
@@ -345,13 +361,15 @@ function FormularioProducto({
                 variante="peligro"
                 texto={confirmarBaja ? '¿Eliminar?' : 'Eliminar'}
                 onPress={() => void handleBaja()}
-                deshabilitado={guardando}
+                deshabilitado={accion === 'guardar'}
+                cargando={accion === 'eliminar'}
               />
             ) : null}
             <Boton
               texto={esNuevo ? 'Agregar producto' : 'Guardar cambios'}
               onPress={() => void handleGuardar()}
-              cargando={guardando}
+              deshabilitado={accion === 'eliminar'}
+              cargando={accion === 'guardar' || esperandoNombre}
               className="flex-1"
             />
           </View>
@@ -368,7 +386,7 @@ function mensajeDeConsulta(
 ): string | null {
   switch (consulta?.estado) {
     case 'buscando':
-      return 'Buscando el producto…';
+      return nombreCompletado ? 'Buscando el producto… o escribí el nombre.' : 'Buscando el producto…';
     case 'encontrado': {
       // Si ya se escribió el nombre y la categoría, no se tocó nada: no hay qué avisar.
       if (!nombreCompletado && !categoria) {
@@ -380,7 +398,9 @@ function mensajeDeConsulta(
     case 'no-encontrado':
       return 'Ningún catálogo tiene este código: cargalo a mano.';
     case 'sin-respuesta':
-      return 'No se pudo buscar. Revisá internet o cargalo a mano.';
+      return consulta.parcial
+        ? 'Algunos catálogos no respondieron: todavía no sabemos si existe.'
+        : 'No se pudo buscar. Revisá internet o cargalo a mano.';
     default:
       return null;
   }

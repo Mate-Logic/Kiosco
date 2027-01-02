@@ -58,19 +58,21 @@ export function Boton({
       onPress={onPress}
       disabled={inactivo}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={accessibilityLabel ?? texto}
       accessibilityState={{ disabled: inactivo, busy: cargando }}
       className={`min-h-[52px] flex-row items-center justify-center gap-2 rounded-xl px-5 ${fondo} ${className ?? ''}`}>
+      {/* El contenido sigue ocupando su lugar para que el botón no cambie de ancho al cargar. */}
+      <View className={`flex-row items-center gap-2 ${cargando ? 'opacity-0' : ''}`}>
+        {icono ? (
+          <Icono nombre={icono} color={deshabilitado ? Paleta.tinta3 : COLORES_ICONO[variante]} tamano={20} />
+        ) : null}
+        <Text className={`text-base font-semibold ${colorTexto}`}>{texto}</Text>
+      </View>
       {cargando ? (
-        <ActivityIndicator color={COLORES_ICONO[variante]} />
-      ) : (
-        <>
-          {icono ? (
-            <Icono nombre={icono} color={deshabilitado ? Paleta.tinta3 : COLORES_ICONO[variante]} tamano={20} />
-          ) : null}
-          <Text className={`text-base font-semibold ${colorTexto}`}>{texto}</Text>
-        </>
-      )}
+        <View className="absolute inset-0 items-center justify-center">
+          <ActivityIndicator color={COLORES_ICONO[variante]} />
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -84,6 +86,7 @@ interface BotonIconoProps {
   variante?: VarianteIcono;
   color?: string;
   deshabilitado?: boolean;
+  cargando?: boolean;
 }
 
 /** Botón de solo ícono, objetivo táctil de 48 dp. */
@@ -94,6 +97,7 @@ export function BotonIcono({
   variante = 'plano',
   color,
   deshabilitado = false,
+  cargando = false,
 }: BotonIconoProps) {
   const fondo = {
     plano: 'bg-transparent active:bg-campo',
@@ -104,13 +108,17 @@ export function BotonIcono({
   return (
     <Pressable
       onPress={onPress}
-      disabled={deshabilitado}
+      disabled={deshabilitado || cargando}
       accessibilityRole="button"
       accessibilityLabel={etiqueta}
-      accessibilityState={{ disabled: deshabilitado }}
+      accessibilityState={{ disabled: deshabilitado || cargando, busy: cargando }}
       style={variante === 'superficie' ? Sombra.suave : undefined}
       className={`h-12 w-12 items-center justify-center rounded-full ${fondo} ${deshabilitado ? 'opacity-40' : ''}`}>
-      <Icono nombre={icono} color={colorIcono} tamano={22} />
+      {cargando ? (
+        <ActivityIndicator color={colorIcono} />
+      ) : (
+        <Icono nombre={icono} color={colorIcono} tamano={22} />
+      )}
     </Pressable>
   );
 }

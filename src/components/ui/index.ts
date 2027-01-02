@@ -1,9 +1,11 @@
 export { Boton, BotonFlotante, BotonIcono } from './boton';
 export { Buscador } from './buscador';
 export { Campo } from './campo';
+export { Cargando } from './cargando';
 export { Casilla } from './casilla';
 export { Chip } from './chip';
 export { EncabezadoModal } from './encabezado-modal';
+export { Brillo, Esqueleto } from './esqueleto';
 export { FilaAccion, FilaDato } from './fila';
 export { Icono, icono, type NombreIcono } from './icono';
 export { Monto } from './monto';

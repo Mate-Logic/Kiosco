@@ -15,12 +15,17 @@ const ESPERA_MS = 500;
 
 export type EstadoConsulta = ResultadoConsulta | { estado: 'buscando' } | null;
 
-/** Consulta los catálogos cada vez que cambia `codigo`; `null` mientras no haya nada que buscar. */
-export function useConsultaCodigo(codigo: string | null) {
-  const [intento, setIntento] = useState(0);
+/**
+ * Consulta los catálogos cada vez que cambia `codigo`; `null` mientras no haya nada que buscar.
+ * `escaneadoInicial` ya viene completo de la cámara, así que se consulta sin la pausa de tipeo.
+ */
+export function useConsultaCodigo(codigo: string | null, escaneadoInicial: string | null) {
+  const [pedido, setPedido] = useState({ codigo: escaneadoInicial, numero: 0 });
   const [respuesta, setRespuesta] = useState<{ clave: string; resultado: ResultadoConsulta } | null>(null);
   const consultable = codigo && esCodigoConsultable(codigo) ? codigo : null;
-  const clave = consultable ? `${consultable}#${intento}` : null;
+  const clave = consultable ? `${consultable}#${pedido.numero}` : null;
+
+  const demora = consultable === pedido.codigo ? 0 : ESPERA_MS;
 
   useEffect(() => {
     if (!consultable || !clave) {
@@ -28,7 +33,7 @@ export function useConsultaCodigo(codigo: string | null) {
     }
     const control = new AbortController();
     const espera = setTimeout(() => {
-      void consultarCodigo(consultable, { agente: AGENTE, signal: control.signal })
+      void consultarCodigo(consultable, { agente: AGENTE, signal: control.signal, enNavegador: Platform.OS === 'web' })
         .then((resultado) => {
           if (!control.signal.aborted) {
             setRespuesta({ clave, resultado });
@@ -36,27 +41,27 @@ export function useConsultaCodigo(codigo: string | null) {
         })
         .catch(() => {
           if (!control.signal.aborted) {
-            setRespuesta({ clave, resultado: { estado: 'sin-respuesta' } });
+            setRespuesta({ clave, resultado: { estado: 'sin-respuesta', parcial: false } });
           }
         });
-    }, ESPERA_MS);
+    }, demora);
     return () => {
       clearTimeout(espera);
       control.abort();
     };
-  }, [consultable, clave]);
+  }, [consultable, clave, demora]);
 
   let consulta: EstadoConsulta = null;
   if (clave) {
     consulta = respuesta?.clave === clave ? respuesta.resultado : { estado: 'buscando' };
   }
 
-  /** Para volver a escanear el mismo código después de quedarse sin conexión. */
-  const reintentar = () => {
-    if (consulta?.estado !== 'encontrado') {
-      setIntento((actual) => actual + 1);
+  /** Busca sin esperar: código recién escaneado o reintento después de una falla. */
+  const buscarYa = (nuevo: string | null) => {
+    if (nuevo !== codigo || consulta?.estado !== 'encontrado') {
+      setPedido((actual) => ({ codigo: nuevo, numero: actual.numero + 1 }));
     }
   };
 
-  return { consulta, reintentar };
+  return { consulta, buscarYa };
 }
